@@ -1,0 +1,31 @@
+% Compile with XeLaTeX.
+% This is the only file to compile.
+\documentclass{dgm-homework}
+
+% مشخصات هر تمرین را در این قسمت تغییر دهید.
+\DGMSetup{
+  course = {مدل‌های مولد عمیق},
+  homework = {۱},
+  instructor = {دکتر مصطفی توسلی‌پور},
+  student = {سید مانی حسینی},
+  student-id = {۸۱۰۱۰۲۵۵۲},
+  submission-date = {۱۴۰۵/۰۷/۲۴},
+  semester = {نیم‌سال اول ۱۴۰۵}
+}
+
+\begin{document}
+
+\maketitle
+\tableofcontents
+
+% برای افزودن سوال، یک پوشه و فایل جدید بسازید و اینجا اضافه کنید.
+\input{problems/question1/question1.tex}
+\input{problems/question2/question2.tex}
+
+% اگر مرجعی ندارید، این محیط را حذف کنید.
+\begin{thebibliography}{9}
+  \bibitem{KollerFriedman2009}
+  \lr{D.~Koller and N.~Friedman}, \emph{Probabilistic Graphical Models: Principles and Techniques}, \lr{MIT Press, 2009}.
+\end{thebibliography}
+
+\end{document}
