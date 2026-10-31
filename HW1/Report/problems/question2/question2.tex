@@ -179,9 +179,9 @@ q_\phi(z\mid x)\approx p(z).
 
 \begin{table}[H]
     \centering
-    \small
     \caption{مشخصات فنی لایه‌های انکودر و دیکودر در تمامی مدل‌ها}
     \label{tab:network_layers}
+    \resizebox{\textwidth}{!}{%
     \begin{tabular}{|l|c|c|l|}
         \hline
         \textbf{نام لایه} & \textbf{ابعاد ورودی} & \textbf{ابعاد خروجی} & \textbf{تابع فعال‌ساز / شرح خروجی} \\
@@ -199,7 +199,8 @@ q_\phi(z\mid x)\approx p(z).
         لایه خطی دوم & ۱۲۸ & ۱۲۸ & \lr{ReLU} \\
         لایه خروجی بازسازی & ۱۲۸ & ۲۰ & خطی (تولید میانگین $\mu_\theta(z)$ با انحراف معیار ثابت $\sigma_x = 0.30$) \\
         \hline
-    \end{tabular}
+    \end{tabular}%
+    }
 \end{table}
 
 تابع هزینه کمینه‌شونده منفی کران پایین شواهد ($-\text{ELBO}$) است:
