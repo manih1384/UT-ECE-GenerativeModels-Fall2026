@@ -1,0 +1,37 @@
+% Compile with pdflatex or xelatex.
+% This is the only file to compile.
+\documentclass{dgm-homework}
+
+% Configure homework metadata here.
+\DGMSetup{
+  course = {Deep Generative Models},
+  homework = {1},
+  instructor = {Dr. Mostafa Tavasolipour},
+  student = {Seyed Mani Hosseini},
+  student-id = {810102552},
+  submission-date = {October 16, 2026},
+  semester = {Fall 2026}
+}
+
+\begin{document}
+
+\maketitle
+\tableofcontents
+
+% Include problem files
+\input{problems/question1/question1.tex}
+\input{problems/question2/question2.tex}
+
+\begin{thebibliography}{9}
+  \bibitem{KollerFriedman2009}
+  D.~Koller and N.~Friedman, \emph{Probabilistic Graphical Models: Principles and Techniques}, MIT Press, 2009.
+  \bibitem{KingmaWelling2013}
+  D.~P.~Kingma and M.~Welling, \emph{Auto-Encoding Variational Bayes}, International Conference on Learning Representations (ICLR), 2014.
+  \bibitem{TomczakWelling2018}
+  J.~Tomczak and M.~Welling, \emph{VAE with a VampPrior}, International Conference on Artificial Intelligence and Statistics (AISTATS), pp. 1214--1223, 2018.
+  \bibitem{Dilokthanakul2016}
+  N.~Dilokthanakul, P.~A.~Mediano, M.~Garnelo, M.~C.~Lee, H.~Salimbeni, K.~Arulkumaran, and M.~Shanahan, \emph{Deep Unsupervised Clustering with Gaussian Mixture Variational Autoencoders}, arXiv preprint arXiv:1611.02648, 2016.
+\end{thebibliography}
+
+\end{document}
+
