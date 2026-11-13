@@ -1,0 +1,513 @@
+% !TeX root = ../../main.tex
+
+\question{Variational Autoencoders (VAE)}
+\label{sec:question2}
+
+In this section, we conduct a comprehensive theoretical and empirical investigation of Variational Autoencoders (VAE)~\cite{KingmaWelling2013}. Our primary objective is to analyze and compare the effects of different latent prior distributions on data reconstruction quality, compact representation learning, and novel sample generation for a 20-dimensional synthetic dataset containing 8 latent clusters.
+
+% =========================================================================
+% Part 1: Conceptual Questions
+% =========================================================================
+
+\subsection{Conceptual Questions}
+
+\subsubsection{(a) Generating New Data in a Standard Autoencoder}
+
+No, selecting a random vector from the latent space of a standard Autoencoder does not necessarily produce meaningful data. Although some latent vectors $z$ may happen to yield plausible outputs, a standard Autoencoder enforces no structural constraint or known distribution over its latent codes. Consequently, a randomly sampled vector may fall into an unpopulated or unseen region of the latent space that was never visited during training, causing the decoder to produce nonsensical outputs.
+
+Nevertheless, it is still possible to generate new samples using a standard Autoencoder. For example, one can encode two training samples into the latent space, interpolate between their latent representations, and pass the interpolated vector through the decoder—though the semantic meaningfulness of the generated output is still not guaranteed. Another approach is to fit a density model to the encoded latent representations after training and sample from that fitted distribution. Alternatively, one can apply regularization during training to encourage the latent codes to match a known target distribution (such as a standard normal distribution), which moves directly toward the core idea of a Variational Autoencoder.
+
+\subsubsection{(b) Core Concepts of the VAE}
+
+\subsubsubsection{The Prior Distribution $p(z)$}
+
+The prior distribution $p(z)$ represents our prior belief over the latent variable before observing any data. In a standard VAE, $p(z)$ is typically chosen to be an isotropic standard normal distribution, $\mathcal{N}(0, I)$. During data generation, we first draw a latent vector $z$ from $p(z)$ and then pass it through the decoder to synthesize a new data sample.
+
+\subsubsubsection{The Approximate Posterior $q_\phi(z \mid x)$}
+
+The approximate posterior $q_\phi(z \mid x)$ is the distribution learned by the encoder to represent an observed input $x$ in the latent space. Instead of mapping $x$ deterministically to a single latent point, the encoder outputs the parameters of a probability distribution—typically its mean and variance. When reconstructing an observed sample, we draw a latent vector from $q_\phi(z \mid x)$ and pass it to the decoder to obtain the reconstruction $\hat{x}$.
+
+\subsubsubsection{The Reparameterization Trick}
+
+Sampling directly from the distribution output by the encoder is a non-differentiable stochastic operation, which blocks backpropagation of gradients from the decoder back to the encoder parameters. The reparameterization trick resolves this by expressing the latent sample as a deterministic transformation of an independent noise variable:
+\[
+z = \mu_\phi(x) + \sigma_\phi(x) \odot \epsilon,
+\qquad
+\epsilon \sim \mathcal{N}(0, I).
+\]
+In this formulation, the stochasticity is isolated in $\epsilon$, making $z$ a differentiable function of the encoder parameters $\phi$ ($\mu_\phi(x)$ and $\sigma_\phi(x)$) so that both the encoder and decoder can be trained jointly via gradient-based optimization.
+
+\subsubsection{(c) Analyzing Decreasing KL Divergence During Training}
+
+\subsubsubsection{Relationship Between the Approximate Posterior and the Prior}
+
+If the KL divergence approaches zero, the approximate posterior $q_\phi(z \mid x)$ closely matches the prior $p(z)$. When this holds across different inputs $x$, we have:
+\[
+q_\phi(z \mid x) \approx p(z).
+\]
+In this regime, the latent distribution has very little dependence on the input $x$, meaning the encoder retains minimal information about the input in $z$. In other words, the latent variable ceases to be an informative representation of sample-specific features, leading to the phenomenon known as \textit{Posterior Collapse}.
+
+\subsubsubsection{When This Situation Occurs}
+
+This phenomenon can occur when the decoder is overly expressive (powerful) and capable of producing acceptable reconstructions while largely ignoring the latent variable $z$. For example, in certain image reconstruction tasks, a decoder may default to generating outputs resembling the dataset mean, particularly when a mean squared error reconstruction loss is used.
+
+Similarly, if the KL divergence term receives too large a weight relative to the reconstruction term in the objective function, the model experiences strong pressure to match the latent posterior to the prior, causing the encoder to discard input information from $z$. In such cases, using a weaker decoder or down-weighting the KL term (as in $\beta$-VAE scheduling) can encourage greater reliance on $z$, though its overall effect must be judged jointly using reconstruction and generation metrics.
+
+\subsubsubsection{Does Lower KL Always Mean a Better VAE?}
+
+No, a smaller KL divergence does not necessarily indicate a better-performing VAE, because there is a fundamental trade-off between reconstruction fidelity and generative sample quality.
+
+If the regularization pressure from the KL term is excessive, the approximate posterior becomes nearly identical to the prior and very little input information survives in $z$, degrading reconstruction quality or causing the decoder to ignore $z$. Conversely, if the KL term has negligible weight, the model may achieve very low reconstruction error while allowing encoded latent codes to diverge sharply from $p(z)$; sampling directly from $p(z)$ will then yield poor or invalid generated samples. Therefore, the goal is not simply to minimize KL divergence, but rather to balance reconstruction accuracy and generative quality simultaneously.
+
+\subsubsection{(d) Limitations of a Diagonal Gaussian Approximate Posterior}
+
+Suppose the true posterior distribution $p_\theta(z \mid x)$ is multimodal, whereas the approximate posterior $q_\phi(z \mid x)$ is restricted to a diagonal Gaussian family. Because a single Gaussian is unimodal and axis-aligned, it cannot accurately capture a multimodal posterior structure. Consequently, even after optimizing the encoder parameters $\phi$, a strictly positive gap remains between $q_\phi(z \mid x)$ and $p_\theta(z \mid x)$.
+
+To see the effect on the objective, recall the exact ELBO identity:
+\[
+\mathcal{L}(q_\phi; x) = \log p_\theta(x) - D_{\mathrm{KL}}\!\left(q_\phi(z \mid x) \,\|\, p_\theta(z \mid x)\right).
+\]
+For a fixed generative model $\theta$ and observation $x$, the marginal log-likelihood $\log p_\theta(x)$ does not depend on $q_\phi$. Thus, if the variational family $q_\phi$ cannot represent $p_\theta(z \mid x)$, the KL divergence cannot reach zero, preventing the ELBO from attaining its tight upper bound $\log p_\theta(x)$.
+
+For instance, if the true posterior exhibits two well-separated modes, a unimodal Gaussian may cover only one of the modes while ignoring the other. This mode-seeking behavior is characteristic of minimizing the reverse KL divergence $D_{\mathrm{KL}}(q_\phi \,\|\, p_\theta)$, which strongly penalizes placing probability mass where $p_\theta$ is near zero and therefore tends to lock onto a single mode. Choosing a diagonal Gaussian can thus limit posterior expressiveness and widen the gap between the ELBO and the true data evidence; employing richer variational families, such as multimodal distributions or normalizing flows, can alleviate this limitation.
+
+% =========================================================================
+% Part 2: Implementation and Experimental Results
+% =========================================================================
+
+\subsection{Implementation and Experimental Results}
+\label{subsec:implementation_and_results}
+
+\subsubsection{Dataset Construction, Preprocessing, and Exploratory Analysis}
+
+A synthetic 20-dimensional dataset consisting of $9{,}600$ samples was generated from an underlying 2-dimensional latent manifold $s \in \mathbb{R}^2$ arranged into 8 symmetric circular clusters. The data were partitioned using a 70\% / 15\% / 15\% split into:
+\begin{itemize}
+    \item \textbf{Training set:} $6{,}720$ samples,
+    \item \textbf{Validation set:} $1{,}440$ samples,
+    \item \textbf{Test set:} $1{,}440$ samples.
+\end{itemize}
+All splits were standardized using the feature-wise mean and standard deviation computed strictly from the training set to avoid data leakage. Principal Component Analysis (PCA) was applied to the training data. The first two principal components explain $23.43\%$ and $19.20\%$ of the total variance, respectively. Thus, the cumulative variance explained by these two components, based on the rounded values, is $42.63\%$. Figure~\ref{fig:data_latent_pca} displays both the ground-truth 2D cluster structure and the 2D PCA projection of the standardized 20-dimensional training data.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.95\textwidth]{images/q2/data_latent_pca.png}
+    \caption{True 2D latent clusters (left) and 2D PCA projection of the standardized 20-dimensional training data (right).}
+    \label{fig:data_latent_pca}
+\end{figure}
+
+\subsubsection{Network Architecture, Objective Function, and Prior Distributions}
+
+The encoder and decoder architectures are kept strictly identical across all four implemented models. To illustrate the layer-by-layer data flow cleanly and unambiguously, Figure~\ref{fig:vae_architecture} presents a block diagram of the architecture, and Table~\ref{tab:network_layers} summarizes the technical specifications of every layer.
+
+\begin{figure}[H]
+\centering
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}[
+    >=stealth,
+    font=\footnotesize,
+    node distance=0.8cm,
+    block/.style={rectangle, draw=dgmAccent, fill=dgmLight, rounded corners=4pt, thick, align=center, inner sep=5pt, minimum height=10mm},
+    io/.style={rectangle, draw=blue!70!black, fill=blue!8, rounded corners=4pt, thick, align=center, inner sep=5pt, minimum height=10mm},
+    latent/.style={rectangle, draw=orange!80!black, fill=orange!12, rounded corners=4pt, thick, align=center, inner sep=5pt, minimum height=10mm},
+    reparam/.style={rectangle, draw=teal!80!black, fill=teal!10, rounded corners=4pt, thick, align=center, inner sep=5pt, minimum height=10mm}
+]
+
+% Encoder Pipeline
+\node[io] (x) {\textbf{Input Data}\\$\mathbf{x} \in \mathbb{R}^{20}$};
+\node[block, right=0.7cm of x] (enc1) {\textbf{Linear Layer 1}\\$\mathrm{Linear}(20 \to 128)$\\+ \textsf{ReLU}};
+\node[block, right=0.7cm of enc1] (enc2) {\textbf{Linear Layer 2}\\$\mathrm{Linear}(128 \to 128)$\\+ \textsf{ReLU}};
+
+\node[latent, above right=0.15cm and 0.8cm of enc2] (mu) {\textbf{Posterior Mean}\\$\mu_\phi(x) \in \mathbb{R}^2$};
+\node[latent, below right=0.15cm and 0.8cm of enc2] (logvar) {\textbf{Log Variance}\\$\log \sigma_\phi^2(x) \in \mathbb{R}^2$};
+
+\node[reparam, right=0.8cm of enc2, xshift=2.2cm] (sample) {\textbf{Reparameterization Trick}\\$\mathbf{z} = \mu + \sigma \odot \boldsymbol{\epsilon}$\\$\boldsymbol{\epsilon} \sim \mathcal{N}(\mathbf{0}, \mathbf{I}_2)$};
+
+\draw[->, very thick, dgmAccent] (x) -- (enc1);
+\draw[->, very thick, dgmAccent] (enc1) -- (enc2);
+\draw[->, very thick, dgmAccent] (enc2.east) -- ++(0.35,0) |- (mu.west);
+\draw[->, very thick, dgmAccent] (enc2.east) -- ++(0.35,0) |- (logvar.west);
+\draw[->, very thick, dgmAccent] (mu.east) -| (sample.north);
+\draw[->, very thick, dgmAccent] (logvar.east) -| (sample.south);
+
+% Decoder Pipeline
+\node[latent, below=2.2cm of x] (z_in) {\textbf{Latent Vector}\\$\mathbf{z} \in \mathbb{R}^2$};
+\node[block, right=0.7cm of z_in] (dec1) {\textbf{Linear Layer 1}\\$\mathrm{Linear}(2 \to 128)$\\+ \textsf{ReLU}};
+\node[block, right=0.7cm of dec1] (dec2) {\textbf{Linear Layer 2}\\$\mathrm{Linear}(128 \to 128)$\\+ \textsf{ReLU}};
+\node[block, right=0.7cm of dec2] (dec3) {\textbf{Output Layer}\\$\mathrm{Linear}(128 \to 20)$\\(Linear)};
+\node[io, right=0.7cm of dec3] (x_out) {\textbf{Reconstruction Distribution}\\$\mu_\theta(z) \in \mathbb{R}^{20}$\\$p_\theta(x|z) = \mathcal{N}(\mu_\theta(z), 0.09\mathbf{I})$};
+
+\draw[->, very thick, dgmAccent] (z_in) -- (dec1);
+\draw[->, very thick, dgmAccent] (dec1) -- (dec2);
+\draw[->, very thick, dgmAccent] (dec2) -- (dec3);
+\draw[->, very thick, dgmAccent] (dec3) -- (x_out);
+
+\node[above=0.2cm of enc1, font=\bfseries\normalsize, text=blue!80!black] {Encoder Path: $q_\phi(z|x)$};
+\node[above=0.2cm of dec1, font=\bfseries\normalsize, text=orange!80!black] {Decoder Path: $p_\theta(x|z)$};
+
+\end{tikzpicture}%
+}
+\caption{Block diagram of data flow through the Encoder ($q_\phi(z|x)$) and Decoder ($p_\theta(x|z)$) networks with the reparameterization trick.}
+\label{fig:vae_architecture}
+\end{figure}
+
+\begin{table}[H]
+    \centering
+    \caption{Layer specifications for the Encoder and Decoder networks used across all four models.}
+    \label{tab:network_layers}
+    \resizebox{\textwidth}{!}{%
+    \begin{tabular}{|l|c|c|l|}
+        \hline
+        \textbf{Layer Name} & \textbf{Input Dim} & \textbf{Output Dim} & \textbf{Activation / Output Description} \\
+        \hline
+        \multicolumn{4}{|c|}{\textbf{Encoder Network approximating the posterior $q_\phi(z \mid x)$}} \\
+        \hline
+        Linear Layer 1 & 20 & 128 & ReLU \\
+        Linear Layer 2 & 128 & 128 & ReLU \\
+        Mean Head ($\mu_\phi$) & 128 & 2 & Linear (outputs mean $\mu_\phi(x)$) \\
+        Variance Head ($\log\sigma_\phi^2$) & 128 & 2 & Linear (outputs diagonal log-variance $\log\sigma_\phi^2(x)$) \\
+        \hline
+        \multicolumn{4}{|c|}{\textbf{Decoder Network parameterizing the likelihood $p_\theta(x \mid z)$}} \\
+        \hline
+        Linear Layer 1 & 2 & 128 & ReLU \\
+        Linear Layer 2 & 128 & 128 & ReLU \\
+        Reconstruction Output Layer & 128 & 20 & Linear (outputs mean $\mu_\theta(z)$ with fixed std $\sigma_x = 0.30$) \\
+        \hline
+    \end{tabular}%
+    }
+\end{table}
+
+The training objective minimized during optimization is the negative Evidence Lower Bound ($-\text{ELBO}$):
+\begin{equation}
+\mathcal{L}(x; \theta, \phi) = \mathbb{E}_{q_\phi(z|x)}\left[-\log p_\theta(x|z)\right] + \text{KL}\left(q_\phi(z|x) \parallel p(z)\right).
+\end{equation}
+For data dimension $D = 20$ and isotropic observation standard deviation $\sigma_x = 0.30$ ($\sigma_x^2 = 0.09$), the negative log-likelihood term is:
+\begin{equation}
+-\log p_\theta(x|z) = \frac{1}{2\sigma_x^2} \lVert x - \mu_\theta(z) \rVert^2 + \frac{D}{2}\log(2\pi \sigma_x^2).
+\end{equation}
+
+Four VAE variants with distinct latent prior structures were implemented. Across all four models, the encoder parameterizes a 2-dimensional diagonal Gaussian posterior:
+\begin{equation}
+q_\phi(z|x) = \mathcal{N}\!\left(z;\, \mu_\phi(x),\, \operatorname{diag}\!\left(\sigma_\phi^2(x)\right)\right),
+\end{equation}
+where the log-density of any 2-dimensional diagonal Gaussian distribution $\mathcal{N}(z; \mu, \operatorname{diag}(\sigma^2))$ with $d = 2$ is given by:
+\begin{equation}
+\log \mathcal{N}(z; \mu, \operatorname{diag}(\sigma^2)) = -\frac{1}{2}\sum_{j=1}^{2}\left[\log(2\pi) + \log\sigma_j^2 + \frac{(z_j - \mu_j)^2}{\sigma_j^2}\right].
+\end{equation}
+
+The four latent prior variants are defined as follows:
+\begin{enumerate}
+    \item \textbf{Model A (Standard Normal Prior):}
+    Uses a standard isotropic normal prior $p_A(z) = \mathcal{N}(z; \mathbf{0}, \mathbf{I}_2)$. Because both the approximate posterior and prior are diagonal Gaussians, the KL divergence admits an exact analytical closed form:
+    \begin{equation}
+    D_{\mathrm{KL}}\!\left(q_\phi(z|x) \,\|\, \mathcal{N}(\mathbf{0}, \mathbf{I}_2)\right)
+    = -\frac{1}{2}\sum_{j=1}^{2}\left(1 + \log\sigma_{\phi,j}^2(x) - \mu_{\phi,j}^2(x) - \sigma_{\phi,j}^2(x)\right).
+    \end{equation}
+
+    \item \textbf{Model B (Fixed 8-GMM Ring Prior):}
+    Uses a fixed Gaussian Mixture Model with $K = 8$ components, uniform weights $\pi_k = \frac{1}{8}$, fixed means arranged symmetrically on a circle of radius $r = 2$:
+    \[
+    \mu_k = \left(2\cos\!\left(\frac{2\pi k}{8}\right),\; 2\sin\!\left(\frac{2\pi k}{8}\right)\right), \qquad k \in \{0, 1, \dots, 7\},
+    \]
+    and fixed isotropic covariances $\Sigma_k = 0.16\,\mathbf{I}_2$ ($\sigma_k = 0.40$).
+
+    \item \textbf{Model C (Learnable 8-GMM Prior):}
+    Uses a Gaussian Mixture Model with $K = 8$ components and fixed uniform weights $\pi_k = \frac{1}{8}$, where component means are initialized randomly as $\mu_k^{(0)} \sim \mathcal{N}(\mathbf{0}, \mathbf{I}_2)$ and diagonal log-variances are initialized to correspond to $\Sigma_k^{(0)} = 0.16\,\mathbf{I}_2$. Both $\{\mu_k\}_{k=1}^8$ and $\{\log\sigma_k^2\}_{k=1}^8$ are jointly optimized alongside $\theta$ and $\phi$ during training.
+
+    \item \textbf{Model D (Learnable 4-GMM Prior):}
+    Same learnable parameterization as Model C, except with $K = 4$ components and fixed uniform weights $\pi_k = \frac{1}{4}$. Component means are initialized from $\mathcal{N}(\mathbf{0}, \mathbf{I}_2)$ and covariances from $0.16\,\mathbf{I}_2$, and are updated throughout training.
+\end{enumerate}
+
+For the mixture prior models (B, C, and D), because no simple analytical closed form exists for the KL divergence between a Gaussian posterior and a Gaussian Mixture prior, a Monte Carlo estimator combined with the reparameterization trick was employed. By definition of the KL divergence, we have:
+\begin{equation}
+D_{\mathrm{KL}}(q_\phi(z|x) \| p(z))
+=
+\mathbb{E}_{q_\phi(z|x)}
+\left[
+\log q_\phi(z|x) - \log p(z)
+\right].
+\end{equation}
+
+By drawing samples from the approximate posterior via the reparameterization relation
+\[
+z = \mu_\phi(x) + \sigma_\phi(x) \odot \epsilon,
+\qquad
+\epsilon \sim \mathcal{N}(0, I_2),
+\]
+the expectation above can be approximated using one or more Monte Carlo samples. For a single sample, the estimator becomes:
+\begin{equation}
+D_{\mathrm{KL}}(q_\phi(z|x) \| p(z))
+\approx
+\log q_\phi(z|x) - \log p(z).
+\end{equation}
+
+To evaluate the log-density of the mixture prior, we start from the general formula:
+\begin{equation}
+\log p(z)
+=
+\operatorname{logsumexp}_{k=1}^{K}
+\left[
+\log\pi_k +
+\log\mathcal{N}(z; \mu_k, \Sigma_k)
+\right].
+\end{equation}
+Since all mixture weights in our models are uniform and equal to $1/K$, this expression simplifies to:
+\begin{equation}
+\log p(z)
+=
+-\log K +
+\operatorname{logsumexp}_{k=1}^{K}
+\left[
+\log\mathcal{N}(z; \mu_k, \Sigma_k)
+\right].
+\end{equation}
+
+Using the \texttt{logsumexp} operation ensures numerically stable computation of the logarithm of summed exponentials and prevents underflow or overflow when evaluating small Gaussian density values.
+
+\subsubsection{Model Training and Validation Results}
+
+All four models were trained using the Adam optimizer with a learning rate of $0.001$, a batch size of $256$, a maximum of $100$ epochs, and Early Stopping with a patience of $15$ epochs on the validation loss. Each model was restored to its best validation checkpoint prior to test evaluation. Table~\ref{tab:training_summary} summarizes the training and test reconstruction results.
+
+\begin{table}[H]
+    \centering
+    \caption{Training convergence summary and test-set reconstruction MSE for the four VAE models.}
+    \label{tab:training_summary}
+    \resizebox{\textwidth}{!}{%
+    \begin{tabular}{|l|c|c|c|c|}
+        \hline
+        \textbf{Model} & \textbf{Best Epoch} & \textbf{Best Val Loss ($-\text{ELBO}$)} & \textbf{Test MSE (per dim)} & \textbf{Test Sum MSE (20D)} \\
+        \hline
+        Model A (Standard Normal Prior) & 97 & 9.5238 & 0.07860 & 1.57195 \\
+        Model B (Fixed 8-GMM Ring Prior) & 94 & 9.7265 & 0.08414 & 1.68282 \\
+        Model C (Learnable 8-GMM Prior) & \textbf{99} & \textbf{8.6818} & \textbf{0.07684} & \textbf{1.53674} \\
+        Model D (Learnable 4-GMM Prior) & 97 & 9.0926 & 0.07733 & 1.54663 \\
+        \hline
+    \end{tabular}%
+    }
+\end{table}
+
+Figure~\ref{fig:loss_curves} illustrates the progression of total training and validation loss, reconstruction loss, and KL divergence across epochs. In Model B, due to the fixed multimodal prior structure, the KL divergence remains higher at convergence compared to the other models, whereas Models C and D leverage their learnable prior parameters to align the mixture components with the encoder posterior and achieve smaller total losses.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.95\textwidth]{images/q2/loss_curves.png}
+    \caption{Training and validation curves for total loss ($-\text{ELBO}$), reconstruction loss, and KL divergence across 100 epochs.}
+    \label{fig:loss_curves}
+\end{figure}
+
+\subsubsection{Sample Generation Evaluation and Quantitative Metrics}
+
+For each model, $2{,}000$ latent vectors were sampled from $p(z)$ and decoded into the 20-dimensional data space. Figure~\ref{fig:pca_generated_vs_real} shows the 2D PCA projection of the generated samples compared against the real test data.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.95\textwidth]{images/q2/pca_generated_vs_real.png}
+    \caption{2D PCA projection of 20-dimensional generated samples versus real test samples for all four models.}
+    \label{fig:pca_generated_vs_real}
+\end{figure}
+
+\textbf{Cluster Validity and Coverage in 20D Space:}
+Cluster centroids ($C_k$) were computed as the mean of validation samples belonging to each true cluster. The acceptance radius ($R_k$) for each cluster was defined as the 95th percentile of Euclidean distances from validation points in cluster $k$ to its centroid $C_k$:
+\[
+R = [3.4383, \, 3.3279, \, 3.1507, \, 3.3074, \, 3.2006, \, 3.0671, \, 3.3160, \, 3.4336].
+\]
+Each generated sample was assigned to its nearest centroid and marked ``valid'' if its distance was less than or equal to that cluster's acceptance radius. A cluster is considered ``covered'' if it receives at least 20 valid generated samples. The resulting valid sample counts per cluster are shown in Figure~\ref{fig:cluster_coverage}.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.85\textwidth]{images/q2/cluster_coverage.png}
+    \caption{Number of valid generated samples per cluster in 20D space (red dashed line indicates the coverage threshold of 20 samples).}
+    \label{fig:cluster_coverage}
+\end{figure}
+
+\textbf{Maximum Mean Discrepancy ($MMD^2$) Evaluation:}
+For the RBF Gaussian kernel $k(u, v) = \exp\!\left(-\frac{\lVert u - v \rVert^2}{2\sigma^2}\right)$, kernel bandwidths were computed via the median heuristic over pairwise distances and held fixed across all models:
+\begin{itemize}
+    \item 20D Data space (computed from 600 training samples): $\sigma_{\text{data}} = 6.4502$
+    \item 2D Latent space (computed from 600 samples drawn from 1,000 standard normal points): $\sigma_{\text{latent}} = 1.7126$
+\end{itemize}
+Both sample sets used in each MMD computation contained $1{,}440$ samples matching the test set size. Furthermore, in the latent space, approximate posterior samples were drawn via reparameterization from $q_\phi(z \mid x)$ on the test set and compared against prior samples $z \sim p(z)$. Table~\ref{tab:evaluation_metrics} presents all quantitative evaluation metrics.
+
+\begin{table}[H]
+    \centering
+    \caption{Summary of quantitative evaluation metrics for all four VAE models.}
+    \label{tab:evaluation_metrics}
+    \resizebox{\textwidth}{!}{%
+    \begin{tabular}{|c|c|c|c|c|c|}
+        \hline
+        \textbf{Model} & \textbf{Valid Samples (\%)} & \textbf{Covered Clusters} & \textbf{Data $MMD^2$ (20D)} & \textbf{Latent $MMD^2$ (2D)} & \textbf{Test MSE} \\
+        \hline
+        A & 83.85\% & 8 / 8 & 0.006511 & 0.007919 & 0.07860 \\
+        B & \textbf{94.40\%} & 8 / 8 & \textbf{0.001456} & \textbf{0.000886} & 0.08414 \\
+        C & 92.85\% & 8 / 8 & 0.005116 & 0.013508 & \textbf{0.07684} \\
+        D & 93.85\% & 8 / 8 & 0.006631 & 0.016980 & 0.07733 \\
+        \hline
+    \end{tabular}%
+    }
+\end{table}
+
+Figure~\ref{fig:latent_space_comparison} visualizes the 2D latent space distribution of prior samples versus test-set approximate posterior samples $q_\phi(z \mid x)$ along with the GMM component centers.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.95\textwidth]{images/q2/latent_space_comparison.png}
+    \caption{2D Latent Space: Prior samples $p(z)$ (orange), test-set approximate posterior samples $q(z|x)$ (blue), and mixture component centers (black crosses).}
+    \label{fig:latent_space_comparison}
+\end{figure}
+
+% =========================================================================
+% Part 3: Results Analysis and Research Study
+% =========================================================================
+\subsection{Analysis of Experimental Results and Research Study}
+\label{subsec:analysis_and_research}
+
+\subsubsection{Question 1: Top Model for Sample Generation and Reconstruction Error}
+
+To determine the best model for generating new data samples, we evaluate the models using data-space MMD, the percentage of valid generated samples, and the number of covered clusters.
+
+Based on the experimental results, Model B achieves the lowest 20D data-space MMD at $0.001456$, which is substantially lower than all other models. Thus, according to this metric, the distribution of samples generated by Model B is closest to the real data distribution.
+
+In addition, Model B attains the highest validity rate at $94.40\%$, followed closely by Model D at $93.85\%$ and Model C at $92.85\%$. All four models successfully cover all 8 clusters.
+
+Therefore, considering both MMD and sample validity rate, Model B demonstrates the strongest sample generation performance in this experiment.
+
+However, Model B does not achieve the lowest reconstruction error. The test-set MSE values are:
+\[
+\begin{aligned}
+MSE_A &= 0.07860,\\
+MSE_B &= 0.08414,\\
+MSE_C &= 0.07684,\\
+MSE_D &= 0.07733.
+\end{aligned}
+\]
+We observe that Model C obtains the lowest reconstruction error, whereas Model B exhibits the highest MSE among the four models. This does not imply poor overall behavior by Model B, since reconstructing observed samples and generating novel samples from the prior reflect two distinct aspects of VAE performance. Thus, Model C performs better in reconstruction, whereas Model B achieves superior alignment between the generated data distribution and the real data distribution.
+
+\subsubsection{Question 2: Comparing Model Rankings by MMD vs.\ Cluster Coverage}
+
+The model rankings induced by MMD and cluster coverage are not identical, because these two metrics assess different properties of generative performance.
+
+The MMD metric quantifies the overall discrepancy between two distributions via a kernel function. In our experiment, data-space MMD compares the distribution of generated samples against the held-out test set, where smaller values indicate closer distributional agreement. The resulting ranking is:
+\[
+\boxed{B > C > A > D,}
+\]
+where a higher position denotes better performance.
+
+On the other hand, cluster coverage simply checks whether a model generates a sufficient number of valid samples in every ground-truth cluster (at least 20 valid samples per cluster). Since every model covers all 8 clusters, cluster coverage shows no difference among them:
+\[
+\boxed{A = B = C = D = 8/8,}
+\]
+even though the overall fraction of valid samples differs substantially (for instance, $94.40\%$ for Model B versus $83.85\%$ for Model A).
+
+This divergence arises because cluster coverage merely tests whether at least a threshold count of valid samples lands in each mode, whereas MMD evaluates the global distributional similarity across the full space. Consequently, two models can both cover all clusters while exhibiting noticeably different MMD values due to differences in sample proportions, tail mass, or spread across modes.
+
+Furthermore, latent-space MMD compares samples from the approximate posterior $q_\phi(z \mid x)$ against the prior $p(z)$. This measures prior-posterior consistency (the aggregate posterior match) rather than data-space sample quality, making it distinct from data-space MMD. Overall, MMD evaluates global distributional match, while cluster coverage verifies that every major mode of the data is adequately represented.
+
+\subsubsection{Question 3: Comparing Models C and D — Is a 4-Component Prior Sufficient?}
+
+The key difference between Models C and D lies in the number of Gaussian Mixture prior components: Model C uses 8 learnable components, whereas Model D uses 4. In both models, the component means and variances are learned during training.
+
+Despite having only 4 prior components, Model D still covers all 8 data clusters. The counts of valid generated samples assigned to each cluster are:
+\[
+\begin{array}{c|rrrrrrrr}
+\text{Cluster} & 0 & 1 & 2 & 3 & 4 & 5 & 6 & 7\\
+\hline
+\text{Model C} & 240 & 231 & 121 & 127 & 340 & 249 & 238 & 311\\
+\text{Model D} & 301 & 193 & 240 & 362 & 160 & 173 & 142 & 306
+\end{array}
+\]
+The minimum cluster count is 121 for Model C and 142 for Model D, both well above the threshold of 20 samples. Therefore, 4 prior components are indeed sufficient to cover all 8 clusters in this experiment.
+
+In terms of quantitative metrics, Model D obtains a higher valid sample percentage ($93.85\%$ vs.\ $92.85\%$ for Model C), whereas Model C achieves lower data-space MMD ($0.005116$ vs.\ $0.006631$) and lower reconstruction MSE ($0.07684$ vs.\ $0.07733$). Thus, Model D produces slightly more valid samples in total, while Model C performs better in distributional MMD alignment and reconstruction accuracy.
+
+This outcome shows that the number of latent prior components does not have to equal the number of clusters observed in the data space. Due to the nonlinearity of the neural decoder, regions belonging to a single latent prior component can be warped and mapped onto multiple distinct regions in the high-dimensional data space. Consequently, while 4 components are enough for full cluster coverage here, fewer components do not guarantee superior performance across all metrics.
+
+\subsubsection{Question 4: Mixture Component Utilization Analysis}
+
+To assess how actively each mixture component is utilized in Models B, C, and D, we assign every test-set latent sample $z_i$ to the mixture component yielding the highest log-density contribution:
+\[
+k_i^* =
+\arg\max_k
+\left[
+\log \pi_k +
+\log \mathcal{N}(z_i; \mu_k, \Sigma_k)
+\right],
+\]
+and compute the percentage share of samples assigned to each component:
+\[
+P_k = \frac{n_k}{N} \times 100.
+\]
+Empirical counts show that no mixture component goes completely unused (dead) in Models B, C, or D; however, component utilization is not equally balanced across models:
+\begin{itemize}
+    \item In \textbf{Model B}, component shares are well balanced, ranging narrowly from $11.18\%$ to $13.75\%$.
+    \item In \textbf{Model C}, utilization is noticeably more imbalanced, ranging from $3.40\%$ to $23.40\%$ (e.g., component 4 receives only $3.40\%$ of test samples, whereas component 6 captures $23.40\%$).
+    \item In \textbf{Model D}, component shares range from $16.25\%$ to $38.40\%$, with component 3 capturing the largest share at $38.40\%$.
+\end{itemize}
+Thus, although all components remain active across all three mixture models, equal prior mixing weights ($\pi_k = 1/K$) do not guarantee equal empirical assignment counts, since assignments also depend on the learned component locations, variances, and the geometry of encoded latent samples.
+
+\subsubsection{Question 5: Inductive Bias and Prior Knowledge in Model B}
+
+The primary distinction between Models A and B lies in the structural form of their latent priors. Model A uses an isotropic standard normal prior,
+\[
+p_A(z) = \mathcal{N}(z; 0, I),
+\]
+whereas Model B employs an 8-component Gaussian Mixture whose centers are explicitly initialized on a symmetric ring of radius 2:
+\[
+p_B(z) = \frac{1}{8}\sum_{k=1}^{8}\mathcal{N}(z; \mu_k, 0.16I).
+\]
+Consequently, Model B encodes explicit prior knowledge about both the exact number of latent modes and their circular geometric arrangement, introducing a strong inductive bias that aligns closely with the underlying data-generating manifold.
+
+Quantitatively, Model B dramatically outperforms Model A on distributional generation metrics: data-space MMD drops from $0.006511$ (Model A) to $0.001456$ (Model B), latent-space MMD improves from $0.007919$ to $0.000886$, and sample validity increases from $83.85\%$ to $94.40\%$. Conversely, Model A achieves better reconstruction error ($0.07860$ vs.\ $0.08414$ for Model B).
+
+Crucially, Model B's generative superiority cannot be attributed solely to using a GMM prior in general: it also benefits directly from being endowed with prior knowledge regarding the true cardinality and geometric ring structure of the clusters. Since those structural assumptions agree with the true dataset geometry, a substantial part of Model B's advantage stems from this embedded prior knowledge:
+\[
+\boxed{
+\text{Model B is superior in sample generation, but incurs higher reconstruction error.}
+}
+\]
+
+\subsubsection{Question 6: Fixed vs.\ Learnable GMM Prior (Model B vs.\ Model C)}
+
+Both Models B and C employ an 8-component GMM prior with uniform weights ($\pi_k = 1/8$), differing solely in whether component locations and variances are fixed beforehand (Model B) or learned jointly during training (Model C).
+
+Comparing their performance, Model B achieves stronger distributional agreement in both data space ($MMD^2 = 0.001456$ vs.\ $0.005116$ for Model C) and latent space ($MMD^2 = 0.000886$ vs.\ $0.013508$), indicating much tighter prior-posterior alignment, as well as a higher valid sample rate ($94.40\%$ vs.\ $92.85\%$). Meanwhile, Model C achieves lower reconstruction error ($0.07684$ vs.\ $0.08414$ for Model B).
+
+Thus, making prior centers and variances learnable does not automatically yield better sample generation. While increased prior flexibility allows the model to lower reconstruction error and ELBO, the resulting generative quality depends heavily on initialization and joint optimization dynamics. In this experiment, Model B's fixed ring prior matches the true data structure and dominates on distributional generation metrics, while Model C excels in reconstruction accuracy:
+\[
+\boxed{
+\begin{aligned}
+&\text{Model B: Better distributional match}\\
+&\text{Model C: Lower reconstruction error}
+\end{aligned}
+}
+\]
+
+\subsubsection{Question 7: Research Study — Comparing Fixed GMM, Learnable GMM, and VampPrior}
+
+In a standard VAE, choosing a unimodal standard normal prior is simple but often restrictive for datasets with multimodal structure. Replacing it with a Gaussian Mixture prior,
+\[
+p(z) = \sum_{k=1}^{K} \pi_k \mathcal{N}(z; \mu_k, \Sigma_k),
+\]
+enhances expressiveness. Depending on how the mixture components are parameterized, three principal approaches can be distinguished:
+
+\paragraph{1. Fixed Gaussian Mixture Prior}
+Here, the component count, weights, centers, and covariances are specified prior to training and held constant. Its main strengths are simplicity and the ability to inject accurate domain structure when known, whereas misspecified fixed parameters can constrain learning. Model B in our experiments belongs to this category.
+
+\paragraph{2. Learnable Gaussian Mixture Prior}
+In this approach, component centers and covariances are treated as trainable parameters:
+\[
+p_\theta(z) = \sum_{k=1}^{K} \pi_k \mathcal{N}(z; \mu_k, \Sigma_k).
+\]
+This lets the prior adapt to the latent representation during training, although learnability alone does not guarantee balanced component utilization or close prior-posterior matching. For instance, \textit{Deep Unsupervised Clustering with Gaussian Mixture Variational Autoencoders} by Dilokthanakul et al.~\cite{Dilokthanakul2016} explores GMM priors within the VAE framework for unsupervised clustering. Model C (and Model D) fall into this category, since their component means and variances are learned while weights remain uniform.
+
+\paragraph{3. VampPrior (Variational Mixture of Posteriors Prior)}
+Introduced by Tomczak and Welling~\cite{TomczakWelling2018}, VampPrior defines each prior component indirectly as the encoder's own approximate posterior evaluated at a set of learnable synthetic pseudo-inputs $\tilde{x}_k$:
+\[
+p_\lambda(z) = \frac{1}{K} \sum_{k=1}^{K} q_\phi(z \mid \tilde{x}_k).
+\]
+When the encoder outputs a Gaussian distribution, each mixture component takes the form:
+\[
+q_\phi(z \mid \tilde{x}_k) = \mathcal{N}\!\left(z;\, \mu_\phi(\tilde{x}_k),\, \Sigma_\phi(\tilde{x}_k)\right).
+\]
+A fundamental difference between VampPrior and a standard learnable GMM is that component means and variances are not independent free parameters in latent space; instead, they are produced by passing learnable pseudo-inputs through the inference network $q_\phi$, coupling the prior directly to the encoder so that it tracks the aggregate posterior automatically.
+
+\paragraph{Summary}
+In a fixed GMM prior, parameters are predetermined and frozen; in a learnable GMM prior, latent centers and variances are directly optimized; and in VampPrior, components are generated dynamically by passing learnable pseudo-inputs through the encoder. Therefore, Models B and C represent fixed GMM and learnable GMM priors, respectively, and neither constitutes a VampPrior.

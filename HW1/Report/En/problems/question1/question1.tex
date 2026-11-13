@@ -1,0 +1,443 @@
+% !TeX root = ../../main.tex
+
+\question{Probabilistic Graphical Models (PGM)}\label{sec:question1}
+
+\subsection{Part 1}
+
+\subsubsection{Subsection 1}
+
+\subsubsubsection{Drawing the DAG}
+
+We define the binary random variables for the system as follows:
+\begin{itemize}
+    \item $F$: Equipment failure (root cause)
+    \item $M$: Maintenance configuration error (root cause)
+    \item $Q$: Queue congestion (root cause)
+    \item $A$: Alarm triggered
+    \item $T$: Timeout error
+    \item $S$: Sensor spike
+\end{itemize}
+
+The three variables $F$, $M$, and $Q$ are independent root causes. Based on the domain description, Table~\ref{tab:causal_statements} summarizes the causal relationships and the corresponding directed edges included in the Bayesian Network. Note that statements marked with $(*)$ represent indirect causal effects mediated through intermediate variables (specifically $F \to A \to T$ and $M \to A \to T$) rather than additional direct edges.
+
+\begin{table}[H]
+    \centering
+    \caption{Mapping of causal statements to directed edges in the Bayesian Network.}
+    \label{tab:causal_statements}
+    \resizebox{\textwidth}{!}{%
+    \begin{tabular}{@{}lll@{}}
+        \toprule
+        \textbf{Causal Statement} & \textbf{Directed Path} & \textbf{Direct Edge?} \\
+        \midrule
+        Equipment failure triggers the alarm & $F \to A$ & Yes \\
+        Maintenance configuration error triggers the alarm & $M \to A$ & Yes \\
+        Alarm causes a timeout error & $A \to T$ & Yes \\
+        Queue congestion causes a timeout error & $Q \to T$ & Yes \\
+        Equipment failure produces a sensor spike & $F \to S$ & Yes \\
+        Equipment failure leads to a timeout error $(*)$ & $F \to A \to T$ & Indirect (via $A$) \\
+        Maintenance configuration error leads to a timeout error $(*)$ & $M \to A \to T$ & Indirect (via $A$) \\
+        \bottomrule
+    \end{tabular}%
+    }
+\end{table}
+
+Accordingly, the resulting Directed Acyclic Graph (DAG) is shown in Figure~\ref{fig:pgm_dag}.
+
+\begin{figure}[H]
+    \centering
+    \begin{tikzpicture}[
+        node distance=1.3cm and 2cm,
+        every node/.style={circle, draw=black!80, fill=blue!5, thick, minimum size=9mm, font=\bfseries},
+        ->, >=stealth, thick, draw=black!80
+    ]
+        \node (F) {$F$};
+        \node (A) [right=2cm of F] {$A$};
+        \node (M) [above=1.3cm of A] {$M$};
+        \node (Q) [below=1.3cm of A] {$Q$};
+        \node (T) [right=2cm of A] {$T$};
+        \node (S) [below=1.3cm of F] {$S$};
+
+        \draw (F) -- (A);
+        \draw (M) -- (A);
+        \draw (A) -- (T);
+        \draw (Q) -- (T);
+        \draw (F) -- (S);
+    \end{tikzpicture}
+    \caption{Directed Acyclic Graph (DAG) representing the system's causal structure.}
+    \label{fig:pgm_dag}
+\end{figure}
+
+\subsubsubsection{Markov Blanket of $A$}
+
+In a Bayesian Network, the Markov Blanket $\operatorname{MB}(A)$ of a node $A$ consists of its parents, its children, and the other parents (co-parents) of its children:
+\begin{itemize}
+    \item Parents of $A$: $\{F, M\}$
+    \item Children of $A$: $\{T\}$
+    \item Co-parents of $A$'s children (other parents of $T$): $\{Q\}$
+\end{itemize}
+Therefore:
+\[
+    \boxed{\operatorname{MB}(A) = \{F, M, T, Q\}.}
+\]
+
+\subsubsubsection{Does $S$ Provide Additional Information About $A$?}
+
+No. By the defining property of the Markov Blanket, $A$ is conditionally independent of every node outside $\operatorname{MB}(A)$ given $\operatorname{MB}(A)$. Since $S \notin \operatorname{MB}(A)$, once $\{F, M, T, Q\}$ are observed, $S$ provides no additional information about $A$:
+\[
+    A \perp S \mid \{F, M, T, Q\}.
+\]
+Equivalently, every path between $A$ and $S$ must pass through $F$ (specifically $S \leftarrow F \to A$), which is a common cause that is blocked when $F \in \operatorname{MB}(A)$ is conditioned on.
+
+\subsubsubsection{Evaluating Conditional Independencies}
+
+We evaluate each statement using d-separation in the DAG of Figure~\ref{fig:pgm_dag}:
+\begin{enumerate}
+    \item \textbf{$F \perp A \mid M$ (False):} There is a direct edge $F \to A$ between $F$ and $A$. Conditioning on $M$ cannot block a direct edge, so $F$ and $A$ remain dependent given $M$.
+
+    \item \textbf{$A \perp Q \mid T$ (False):} On the path $A \to T \leftarrow Q$, the node $T$ acts as a collider (common effect). When $T$ is conditioned on, the collider path is opened, creating dependence between $A$ and $Q$ (explaining away).
+
+    \item \textbf{$S \perp M \mid F$ (True):} The only path between $S$ and $M$ is $S \leftarrow F \to A \leftarrow M$. Along this path:
+    \begin{itemize}
+        \item $F$ is a fork (common cause) in the triple $S \leftarrow F \to A$; conditioning on $F$ blocks this segment.
+        \item $A$ is a collider in the triple $F \to A \leftarrow M$; since neither $A$ nor its descendant $T$ is conditioned on, the collider also blocks this path.
+    \end{itemize}
+    Hence $S$ and $M$ are d-separated given $F$, and $S \perp M \mid F$ holds.
+\end{enumerate}
+
+\subsubsection{Subsection 2}
+
+\subsubsubsection{Effect of Observing the Alarm on the Dependence Between $F$ and $M$}
+
+In the structure $F \to A \leftarrow M$, $F$ and $M$ are marginally independent ($F \perp M$) because the path passing through the collider $A$ is blocked when neither $A$ nor its descendant $T$ is observed. However, once the alarm is observed ($A = 1$), the collider $A$ is conditioned on and the path becomes active. Consequently, $F$ and $M$ become conditionally dependent given $A$: knowing that one root cause occurred alters the probability of the other (the \textit{explaining away} phenomenon).
+
+\subsubsubsection{Exact Probability Calculations}
+
+Suppose $F, M \stackrel{\text{i.i.d.}}{\sim} \operatorname{Bernoulli}(0.2)$ and $A = F \lor M$ (deterministic OR gate). Then:
+\begin{itemize}
+    \item Since $A = 1$ whenever $F = 1$:
+    \[
+        P(A = 1 \mid F = 1) = 1.
+    \]
+    \item By independence of $F$ and $M$:
+    \[
+        P(F = 1, M = 1) = P(F = 1)\,P(M = 1) = 0.2 \times 0.2 = 0.04.
+    \]
+    \item The marginal probability of the alarm firing is:
+    \[
+        P(A = 1) = P(F = 1) + P(M = 1) - P(F = 1, M = 1) = 0.2 + 0.2 - 0.04 = 0.36.
+    \]
+    \item Using Bayes' rule:
+    \[
+        P(F = 1 \mid A = 1) = \frac{P(A = 1 \mid F = 1)\,P(F = 1)}{P(A = 1)} = \frac{1 \times 0.2}{0.36} = \frac{5}{9} \approx 0.556.
+    \]
+    \item Notice that $\{F = 1, M = 1\} \subseteq \{A = 1\}$, so $P(F = 1, M = 1, A = 1) = P(F = 1, M = 1) = 0.04$. Thus:
+    \[
+        P(F = 1, M = 1 \mid A = 1) = \frac{P(F = 1, M = 1, A = 1)}{P(A = 1)} = \frac{0.04}{0.36} = \frac{1}{9} \approx 0.111.
+    \]
+\end{itemize}
+
+\subsubsubsection{Numerical Verification of Explaining Away}
+
+By symmetry, $P(M = 1 \mid A = 1) = \frac{5}{9} \approx 0.556$. Conditioning additionally on $F = 1$ yields:
+\[
+    P(M = 1 \mid F = 1, A = 1) = \frac{P(F = 1, M = 1 \mid A = 1)}{P(F = 1 \mid A = 1)} = \frac{1/9}{5/9} = \frac{1}{5} = 0.2.
+\]
+Thus, once $A = 1$ is observed, observing that equipment failure occurred ($F = 1$) reduces the posterior probability of a maintenance configuration error ($M = 1$) from $\frac{5}{9} \approx 55.6\%$ back down to $20\%$, directly demonstrating explaining away.
+
+\subsubsubsection{Context-Specific Independence}
+
+Since $A = F \lor M$, whenever $M = 1$, we deterministically have $A = 1$ regardless of the value of $F$:
+\[
+    P(A = 1 \mid F = 0, M = 1) = P(A = 1 \mid F = 1, M = 1) = 1.
+\]
+Hence $A$ is conditionally independent of $F$ in the specific context $M = 1$:
+\[
+    A \perp F \mid (M = 1).
+\]
+However, in the context $M = 0$, we have $A = F$, so $A$ strictly depends on $F$. Because a Bayesian Network graph encodes global conditional independencies that must hold for \emph{all} values of the conditioning variable(s), this context-specific independence cannot be represented graphically by removing the directed edge $F \to A$ (nor $M \to A$); doing so would falsely assert $A \perp F \mid M$ for both $M=0$ and $M=1$. It is instead a property encoded inside the Conditional Probability Distribution (CPD) table of $A$.
+
+\subsection{Part 2}
+
+\subsubsection{Subsection 1}
+
+\subsubsubsection{Undirected Graph $H$ and Its Independence Set $I(H)$}
+
+Consider four adjacent agricultural plots $W, X, Y, Z$ arranged in a 4-cycle Markov Random Field (MRF) $H$ with undirected edges $\{W-X, X-Y, Y-Z, Z-W\}$, as illustrated in Figure~\ref{fig:mrf_cycle}.
+
+\begin{figure}[H]
+    \centering
+    \begin{tikzpicture}[
+        every node/.style={circle, draw=black!80, fill=blue!5, thick, minimum size=9mm, font=\bfseries},
+        thick, draw=black!80
+    ]
+        \node (W) at (0, 1.5) {$W$};
+        \node (X) at (2, 1.5) {$X$};
+        \node (Y) at (2, 0) {$Y$};
+        \node (Z) at (0, 0) {$Z$};
+
+        \draw (W) -- (X) -- (Y) -- (Z) -- (W);
+    \end{tikzpicture}
+    \caption{Undirected 4-cycle Markov Random Field $H$.}
+    \label{fig:mrf_cycle}
+\end{figure}
+
+In a Markov Network, two non-adjacent nodes are conditionally independent given any separating set of nodes. Every subset separating a non-adjacent pair $(W, Y)$ must contain $\{X, Z\}$, and every subset separating $(X, Z)$ must contain $\{W, Y\}$. Therefore, the complete set of conditional independencies encoded by $H$ is:
+\[
+    \boxed{I(H) = \{\, W \perp Y \mid \{X, Z\},\quad X \perp Z \mid \{W, Y\} \,\}.}
+\]
+
+\subsubsubsection{Minimal I-Map for Ordering $(W, X, Y, Z)$}
+
+Constructing a minimal I-map $G_1$ sequentially along the variable ordering $(W, X, Y, Z)$ requires choosing, for each variable $V_i$, a minimal parent subset $\operatorname{Pa}_{G_1}(V_i) \subseteq \{V_1, \dots, V_{i-1}\}$ such that $V_i \perp \{V_1, \dots, V_{i-1}\} \setminus \operatorname{Pa}_{G_1}(V_i) \mid \operatorname{Pa}_{G_1}(V_i)$ holds in $H$:
+\begin{itemize}
+    \item $W$: $\operatorname{Pa}_{G_1}(W) = \varnothing$.
+    \item $X$: Does $X \perp W$ hold in $H$? No (direct edge $W - X$). Thus $\operatorname{Pa}_{G_1}(X) = \{W\}$.
+    \item $Y$: Predecessors are $\{W, X\}$. Even if we condition on $X$, the path $W - Z - Y$ remains open because $Z$ has not yet been included. Thus neither $W$ nor $X$ can be omitted, giving $\operatorname{Pa}_{G_1}(Y) = \{W, X\}$.
+    \item $Z$: Predecessors are $\{W, X, Y\}$. In $H$, $Z$ is non-adjacent to $X$, and its neighbors $\{W, Y\}$ separate $Z$ from $X$, so $Z \perp X \mid \{W, Y\} \in I(H)$. Neither $W$ nor $Y$ can be dropped (edges $W-Z$ and $Y-Z$). Thus $\operatorname{Pa}_{G_1}(Z) = \{W, Y\}$.
+\end{itemize}
+This yields directed edges $\{W \to X,\; W \to Y,\; X \to Y,\; W \to Z,\; Y \to Z\}$ (Figure~\ref{fig:bn_g1}) and the factorization:
+\[
+    \boxed{P(W, X, Y, Z) = P(W)\,P(X \mid W)\,P(Y \mid W, X)\,P(Z \mid W, Y).}
+\]
+
+\begin{figure}[H]
+    \centering
+    \begin{tikzpicture}[
+        every node/.style={circle, draw=black!80, fill=blue!5, thick, minimum size=9mm, font=\bfseries},
+        ->, >=stealth, thick, draw=black!80
+    ]
+        \node (W) at (0, 0) {$W$};
+        \node (X) at (2, 1) {$X$};
+        \node (Y) at (4, 1) {$Y$};
+        \node (Z) at (6, 0) {$Z$};
+
+        \draw (W) -- (X);
+        \draw (W) -- (Y);
+        \draw (X) -- (Y);
+        \draw (W) -- (Z);
+        \draw (Y) -- (Z);
+    \end{tikzpicture}
+    \caption{Minimal I-map $G_1$ for variable ordering $(W, X, Y, Z)$.}
+    \label{fig:bn_g1}
+\end{figure}
+
+\subsubsubsection{Minimal I-Map for Ordering $(W, Y, X, Z)$}
+
+Constructing a minimal I-map $G_2$ along the ordering $(W, Y, X, Z)$:
+\begin{itemize}
+    \item $W$: $\operatorname{Pa}_{G_2}(W) = \varnothing$.
+    \item $Y$: Predecessor is $\{W\}$. Because both $W-X-Y$ and $W-Z-Y$ are unblocked, $Y \not\perp W$ in $H$. Thus $\operatorname{Pa}_{G_2}(Y) = \{W\}$.
+    \item $X$: Predecessors are $\{W, Y\}$. Removing $W$ leaves $W-X$ unblocked; removing $Y$ leaves $X-Y$ unblocked. Thus $\operatorname{Pa}_{G_2}(X) = \{W, Y\}$.
+    \item $Z$: Predecessors are $\{W, Y, X\}$. Again $Z \perp X \mid \{W, Y\} \in I(H)$, while both $W$ and $Y$ are adjacent to $Z$. Thus $\operatorname{Pa}_{G_2}(Z) = \{W, Y\}$.
+\end{itemize}
+This produces directed edges $\{W \to Y,\; W \to X,\; Y \to X,\; W \to Z,\; Y \to Z\}$ (Figure~\ref{fig:bn_g2}) and factorization:
+\[
+    \boxed{P(W, X, Y, Z) = P(W)\,P(Y \mid W)\,P(X \mid W, Y)\,P(Z \mid W, Y).}
+\]
+
+\begin{figure}[H]
+    \centering
+    \begin{tikzpicture}[
+        every node/.style={circle, draw=black!80, fill=blue!5, thick, minimum size=9mm, font=\bfseries},
+        ->, >=stealth, thick, draw=black!80
+    ]
+        \node (W) at (0, 0) {$W$};
+        \node (Y) at (2, 1) {$Y$};
+        \node (X) at (4, 1) {$X$};
+        \node (Z) at (6, 0) {$Z$};
+
+        \draw (W) -- (Y);
+        \draw (W) -- (X);
+        \draw (Y) -- (X);
+        \draw (W) -- (Z);
+        \draw (Y) -- (Z);
+    \end{tikzpicture}
+    \caption{Minimal I-map $G_2$ for variable ordering $(W, Y, X, Z)$.}
+    \label{fig:bn_g2}
+\end{figure}
+
+\subsubsubsection{I-Equivalence of $G_1$ and $G_2$}
+
+By the graph I-equivalence theorem~\cite[Theorem 3.8, Chapter 3]{KollerFriedman2009}, two DAGs $G_1$ and $G_2$ over the same variables are I-equivalent ($I(G_1) = I(G_2)$) if and only if they have the same skeleton and the same set of unshielded colliders (immoralities):
+\begin{itemize}
+    \item \textbf{Skeleton:} Both $G_1$ and $G_2$ have the exact same undirected skeleton:
+    \[
+        \{W-X,\; W-Y,\; W-Z,\; X-Y,\; Y-Z\}.
+    \]
+    \item \textbf{Unshielded Colliders:} In $G_1$, the colliders are $W \to Y \leftarrow X$ and $W \to Z \leftarrow Y$; in $G_2$, the colliders are $W \to X \leftarrow Y$ and $W \to Z \leftarrow Y$. In every one of these triples, the two parents are directly connected by an edge in the skeleton ($W-X$ or $W-Y$). Thus all colliders in both $G_1$ and $G_2$ are \emph{shielded}, meaning the set of unshielded colliders in both graphs is empty ($\varnothing$).
+\end{itemize}
+Consequently, $G_1$ and $G_2$ have the same skeleton and the same (empty) set of unshielded colliders, so:
+\[
+    \boxed{I(G_1) = I(G_2).}
+\]
+
+\subsubsection{Subsection 2}
+
+\subsubsubsection{Proof That No Perfect Map (DAG) Exists for $H$}
+
+\textbf{Proof by contradiction.} Suppose there exists a DAG $G$ that is a Perfect Map (P-map) of $H$, meaning $I(G) = I(H)$:
+\begin{enumerate}
+    \item Since $W \perp Y \mid \{X, Z\} \in I(H)$ and $X \perp Z \mid \{W, Y\} \in I(H)$, there can be no edge between $W$ and $Y$ and no edge between $X$ and $Z$ in $G$ (two adjacent nodes in a DAG can never be d-separated by any conditioning set).
+
+    \item Every edge of the 4-cycle ($W-X$, $X-Y$, $Y-Z$, $Z-W$) must appear in the skeleton of $G$. To see why, suppose without loss of generality that the edge $W-X$ is missing from $G$. Because $W-Y$ and $X-Z$ are also absent, the only remaining simple path connecting $W$ and $X$ in the skeleton is $W - Z - Y - X$. For $W$ and $X$ to be d-separated given $\{Y, Z\}$, both $Y$ and $Z$ would have to block this path simultaneously; yet given $\{Y, Z\}$ in a path of length 3, conditioning on $Y$ and $Z$ would leave the path open unless both $Z$ and $Y$ were colliders on $W - Z - Y - X$ simultaneously ($W \to Z \leftarrow Y$ and $Z \to Y \leftarrow X$), which requires $Z \leftarrow Y$ and $Z \to Y$ at once—impossible. Hence $W \perp X \mid \{Y, Z\} \notin I(G)$ unless the skeleton omits even more edges, in which case $W$ and $X$ would satisfy an additional independence not in $I(H)$. By symmetry, all four edges $\{W-X, X-Y, Y-Z, Z-W\}$ must be present in $G$'s skeleton.
+
+    \item Combining steps 1 and 2, the skeleton of $G$ must be the exact chordless 4-cycle $W - X - Y - Z - W$.
+
+    \item Every finite DAG must contain at least one sink node (a node with out-degree zero). Let $V$ be a sink node in $G$, and let $U$ and $R$ be its two neighbors on the 4-cycle, with $T$ denoting the fourth node. Since $V$ has no outgoing edges, both adjacent edges must point into $V$, forming the collider $U \to V \leftarrow R$. Because the skeleton is chordless, $U$ and $R$ are non-adjacent, making $U \to V \leftarrow R$ an \emph{unshielded collider}.
+
+    \item In $H$, the two non-adjacent nodes $U$ and $R$ satisfy $U \perp R \mid \{V, T\} \in I(H)$. However, in $G$, conditioning on $\{V, T\}$ conditions on the collider $V$ in $U \to V \leftarrow R$, which opens the path between $U$ and $R$. Therefore $U \perp R \mid \{V, T\} \notin I(G)$, contradicting $I(G) = I(H)$.
+\end{enumerate}
+Hence:
+\[
+    \boxed{\nexists\, G \text{ DAG} : I(G) = I(H).}
+\]
+
+\subsubsection{Subsection 3}
+
+\subsubsubsection{Independencies Preserved and Lost in $G_1$ and $G_2$}
+
+In both $G_1$ and $G_2$, the edge $W \to Y$ is present, so $W$ and $Y$ cannot be d-separated by any conditioning set: the independence $W \perp Y \mid \{X, Z\}$ is \textbf{lost}. Conversely, in both $G_1$ and $G_2$, there is no edge between $X$ and $Z$; every path between $X$ and $Z$ passes through $W$ or $Y$ (specifically, non-collider or already-blocked paths once $\{W, Y\}$ are observed), so $X \perp Z \mid \{W, Y\}$ is \textbf{preserved}. Because each graph encodes strictly fewer independencies than $H$ ($I(G_1) = I(G_2) = \{X \perp Z \mid \{W, Y\}\} \subsetneq I(H)$), neither is a P-map of $H$.
+
+\subsubsubsection{Alternative Ordering Preserving the Opposite Independence}
+
+To preserve $W \perp Y \mid \{X, Z\}$ instead of $X \perp Z \mid \{W, Y\}$, we place $\{X, Z\}$ before $Y$ (after $W$), for example using the ordering $(W, X, Z, Y)$:
+\begin{itemize}
+    \item $\operatorname{Pa}(W) = \varnothing$.
+    \item $\operatorname{Pa}(X) = \{W\}$.
+    \item $\operatorname{Pa}(Z) = \{W, X\}$ (predecessors are $\{W, X\}$; the path $X - Y - Z$ remains open since $Y$ is not yet added, so neither $W$ nor $X$ can be omitted).
+    \item $\operatorname{Pa}(Y) = \{X, Z\}$ (since $W \perp Y \mid \{X, Z\} \in I(H)$, edge $W \to Y$ is not needed).
+\end{itemize}
+The resulting minimal I-map has directed edges $\{W \to X,\; W \to Z,\; X \to Z,\; X \to Y,\; Z \to Y\}$; it preserves $W \perp Y \mid \{X, Z\}$ and loses $X \perp Z \mid \{W, Y\}$.
+
+\subsubsubsection{Interpretation via Adding a Chordal Edge to $H$}
+
+From an undirected perspective, removing the chordlessness obstacle corresponds to adding a chordal (triangulating) edge to the 4-cycle $H$:
+\begin{itemize}
+    \item Adding the chord $W - Y$ produces a chordal MRF $H_1$ whose maximal cliques are $\{W, X, Y\}$ and $\{W, Y, Z\}$; this loses $W \perp Y \mid \{X, Z\}$ while preserving $X \perp Z \mid \{W, Y\}$, matching $I(G_1) = I(G_2) = I(H_1)$.
+    \item Adding the chord $X - Z$ produces a chordal MRF $H_2$ whose maximal cliques are $\{W, X, Z\}$ and $\{X, Y, Z\}$; this loses $X \perp Z \mid \{W, Y\}$ while preserving $W \perp Y \mid \{X, Z\}$, matching the minimal I-map of $(W, X, Z, Y)$.
+\end{itemize}
+
+\subsubsection{Subsection 4}
+
+\subsubsubsection{Independent Parameters in the MRF $H$ (Binary Variables)}
+
+In a pairwise MRF over four binary variables $\{W, X, Y, Z\} \in \{0, 1\}^4$, the joint distribution factorizes over the four edges of the 4-cycle:
+\[
+    P(W, X, Y, Z) = \frac{1}{Z} \psi_{WX}(W, X)\,\psi_{XY}(X, Y)\,\psi_{YZ}(Y, Z)\,\psi_{ZW}(Z, W).
+\]
+Although four $2 \times 2$ factor tables naively have $4 \times 4 = 16$ entries, positive pairwise MRF distributions are heavily overparameterized in factor form (due to normalizing constant $Z$, arbitrary scaling across factors, and shared unary/node terms across neighboring factors). Writing the distribution in canonical log-linear (exponential) minimal form with binary indicator parameters:
+\begin{align*}
+    \log P(W, X, Y, Z) &= \theta_W W + \theta_X X + \theta_Y Y + \theta_Z Z \\
+    &\quad + \theta_{WX} W X + \theta_{XY} X Y + \theta_{YZ} Y Z + \theta_{ZW} Z W - \log Z,
+\end{align*}
+shows there is 1 free unary parameter per node ($4$ node parameters) and 1 free pairwise interaction parameter per edge ($4$ edge parameters), while $\log Z$ is determined by normalization. Thus, the exact number of independent parameters in $H$ is:
+\[
+    \boxed{N_{\mathrm{MRF}} = 4 + 4 = 8.}
+\]
+
+\subsubsubsection{Independent Parameters in the Minimal I-Maps $G_1$ and $G_2$ (Binary Variables)}
+
+In a Bayesian Network over $n$ binary variables, each node $V_i$ with $|\operatorname{Pa}(V_i)|$ parents specifies a CPD table with $2^{|\operatorname{Pa}(V_i)|}$ independent entries (since each parent configuration defines a Bernoulli distribution with $2 - 1 = 1$ free parameter):
+\[
+    N_{\mathrm{BN}} = \sum_{i=1}^{n} 2^{|\operatorname{Pa}(V_i)|}.
+\]
+In both $G_1$ and $G_2$, the parent counts are $0, 1, 2, 2$, so:
+\[
+    N_{\mathrm{BN}} = 2^0 + 2^1 + 2^2 + 2^2 = 1 + 2 + 4 + 4 = \boxed{11.}
+\]
+
+\subsubsubsection{Explaining the Difference in Parameter Counts}
+
+The Bayesian Network representations require strictly more independent parameters than the MRF ($11$ vs.\ $8$) because the DAGs cannot represent the non-chordal 4-cycle without adding a triangulating edge ($W-Y$), which shrinks the encoded independence set:
+\[
+    \boxed{I(G_1) = I(G_2) \subsetneq I(H).}
+\]
+Adding the chordal edge $W - Y$ turns the chordless 4-cycle into two 3-cliques, $\{W, X, Y\}$ and $\{W, Y, Z\}$. In the canonical log-linear MRF representation of this triangulated graph $H_1$ (whose independence map equals $I(G_1) = I(G_2)$), this adds:
+\begin{itemize}
+    \item $1$ new pairwise interaction parameter ($\theta_{WY} W Y$), and
+    \item $2$ three-way interaction parameters ($\theta_{WXY} W X Y$ and $\theta_{WYZ} W Y Z$) corresponding to the two 3-cliques $\{W, X, Y\}$ and $\{W, Y, Z\}$.
+\end{itemize}
+Together with the original $4$ unary and $4$ cycle-edge parameters ($8$ parameters), the total number of free parameters in the chordal graph model becomes $4 + 5 + 2 = 11 = N_{\mathrm{BN}}$. Hence, the exact gap of
+\[
+    \boxed{N_{\mathrm{BN}} - N_{\mathrm{MRF}} = 11 - 8 = 3}
+\]
+free parameters corresponds precisely to the extra pairwise and three-way interaction terms introduced by the fill-in edge $W-Y$ needed to construct a minimal I-map DAG.
+
+\subsection{Part 3}
+
+Consider the generative model:
+\[
+    Z \sim \operatorname{Exp}(2), \qquad X \mid Z = z \sim \operatorname{Gamma}(2, z), \qquad Y \mid Z = z \sim \mathcal{N}(z, 1),
+\]
+where $z > 0$, $p(z) = 2e^{-2z}$, $p(x \mid z) = z^2 x e^{-zx}$ (for $x > 0$), and $p(y \mid z) = \frac{1}{\sqrt{2\pi}} e^{-(y - z)^2/2}$.
+
+\subsubsection{Posterior Distribution $p(z \mid x, y)$ Up to a Normalizing Constant}
+
+By Bayes' rule and the chain factorization $p(x, y, z) = p(z)\,p(x \mid z)\,p(y \mid z)$ (since $X \perp Y \mid Z$):
+\begin{align*}
+    p(z \mid x, y) &\propto p(z)\,p(x \mid z)\,p(y \mid z) \\
+    &= \bigl(2e^{-2z}\bigr) \cdot \bigl(x z^2 e^{-zx}\bigr) \cdot \left(\frac{1}{\sqrt{2\pi}} e^{-\frac{(y - z)^2}{2}}\right), \qquad z > 0.
+\end{align*}
+Expanding the exponent $-\frac{(y - z)^2}{2} = -\frac{y^2}{2} + yz - \frac{z^2}{2}$ and absorbing all multiplicative factors independent of $z$ (namely $2$, $x$, $\frac{1}{\sqrt{2\pi}}$, and $e^{-y^2/2}$) into the proportionality constant yields:
+\[
+    \boxed{p(z \mid x, y) \propto z^2 \exp\!\left(-\frac{z^2}{2} + (y - x - 2)z\right), \qquad z > 0.}
+\]
+
+\subsubsection{Finding the Optimal Variational Parameter $\theta^*$}
+
+We approximate the posterior $p(z \mid x, y)$ with the variational family:
+\[
+    q_\theta(z) = \frac{\theta^3}{2} z^2 e^{-\theta z}, \qquad z > 0,\ \theta > 0,
+\]
+and minimize the Kullback--Leibler divergence $D_{\mathrm{KL}}\bigl(q_\theta(z) \,\|\, p(z \mid x, y)\bigr)$. Using Bayes' theorem $p(z \mid x, y) = \frac{p(x, y, z)}{p(x, y)}$:
+\[
+    D_{\mathrm{KL}}\bigl(q_\theta(z) \,\|\, p(z \mid x, y)\bigr)
+    = \mathbb{E}_{q_\theta}\!\left[\log \frac{q_\theta(z)}{p(x, y, z)}\right] + \log p(x, y)
+    = \mathcal{L}(\theta) + \log p(x, y),
+\]
+where $\log p(x, y)$ does not depend on $\theta$. Thus minimizing $D_{\mathrm{KL}}(q_\theta \,\|\, p)$ is equivalent to minimizing the variational free energy $\mathcal{L}(\theta) = \mathbb{E}_{q_\theta}\!\left[\log q_\theta(z) - \log p(x, y, z)\right]$ (maximizing the ELBO).
+
+For the observed values $x = 2$ and $y = 1$, the joint density is:
+\[
+    p(2, 1, z)
+    = 2e^{-2z} \cdot 2 z^2 e^{-2z} \cdot \frac{1}{\sqrt{2\pi}} e^{-\frac{(1 - z)^2}{2}}
+    = \frac{4 z^2}{\sqrt{2\pi}} \exp\!\left(-\frac{1}{2} - 3z - \frac{z^2}{2}\right).
+\]
+Taking the log-ratio gives:
+\begin{align*}
+    \log \frac{q_\theta(z)}{p(2, 1, z)}
+    &= \left(3\log\theta - \log 2 + 2\log z - \theta z\right)
+       - \left(\log\frac{4}{\sqrt{2\pi}} + 2\log z - \frac{1}{2} - 3z - \frac{z^2}{2}\right) \\
+    &= 3\log\theta - \theta z + 3z + \frac{z^2}{2} + C,
+\end{align*}
+where the constant independent of $\theta$ and $z$ is:
+\[
+    \boxed{C = \frac{1}{2} + \log\frac{\sqrt{2\pi}}{8}.}
+\]
+Using the standard Gamma integral $\int_0^\infty z^n e^{-\theta z}\,dz = \frac{n!}{\theta^{n+1}}$, we compute the first and second moments of $q_\theta(z) = \operatorname{Gamma}(3, \theta)$:
+\[
+    \mathbb{E}_{q_\theta}[z] = \int_0^\infty \frac{\theta^3}{2} z^3 e^{-\theta z}\,dz = \frac{\theta^3}{2} \cdot \frac{3!}{\theta^4} = \frac{3}{\theta},
+    \qquad
+    \mathbb{E}_{q_\theta}[z^2] = \int_0^\infty \frac{\theta^3}{2} z^4 e^{-\theta z}\,dz = \frac{\theta^3}{2} \cdot \frac{4!}{\theta^5} = \frac{12}{\theta^2}.
+\]
+Substituting these expectations into $\mathcal{L}(\theta)$ yields:
+\[
+    \mathcal{L}(\theta) = 3\log\theta - \theta\left(\frac{3}{\theta}\right) + 3\left(\frac{3}{\theta}\right) + \frac{1}{2}\left(\frac{12}{\theta^2}\right) + C
+    = 3\log\theta - 3 + \frac{9}{\theta} + \frac{6}{\theta^2} + C.
+\]
+Differentiating with respect to $\theta$ and setting $\frac{d\mathcal{L}}{d\theta} = 0$:
+\[
+    \frac{d\mathcal{L}}{d\theta} = \frac{3}{\theta} - \frac{9}{\theta^2} - \frac{12}{\theta^3} = \frac{3(\theta^2 - 3\theta - 4)}{\theta^3} = \frac{3(\theta - 4)(\theta + 1)}{\theta^3} = 0.
+\]
+Since $\theta > 0$, the unique positive stationary point is $\theta^* = 4$. Moreover, for $\theta \in (0, 4)$ we have $\frac{d\mathcal{L}}{d\theta} < 0$, and for $\theta \in (4, \infty)$ we have $\frac{d\mathcal{L}}{d\theta} > 0$ (and $\frac{d^2\mathcal{L}}{d\theta^2}\big|_{\theta=4} = \frac{15}{64} > 0$), confirming that $\theta^* = 4$ is the unique global minimum:
+\[
+    \boxed{\theta^* = 4.}
+\]
+
+\subsubsection{Qualitative Effect of Increasing $y$ on $\theta^*$}
+
+In the true posterior $p(z \mid x, y) \propto z^2 \exp\!\left(-\frac{z^2}{2} + (y - x - 2)z\right)$, increasing the observation $y$ increases the linear coefficient $(y - x - 2)$ in the exponent, which pulls the probability mass of $p(z \mid x, y)$ toward larger values of $z$ (since $Y \mid Z = z$ has mean $z$). Because the variational approximation $q_\theta(z) = \operatorname{Gamma}(3, \theta)$ has mean $\mathbb{E}_{q_\theta}[z] = \frac{3}{\theta}$, aligning $q_\theta$ with a posterior shifted toward larger $z$ requires $\mathbb{E}_{q_\theta}[z]$ to increase, so the optimal rate parameter $\theta^*$ must \textbf{decrease}.
+
+\subsubsection{Can $q_{\theta^*}(z)$ Equal the Exact Posterior $p(z \mid x, y)$?}
+
+No. The exact posterior contains a quadratic Gaussian decay factor $\exp\!\left(-\frac{z^2}{2}\right)$ coming from the likelihood $p(y \mid z) = \mathcal{N}(z, 1)$, so its log-density decreases quadratically ($-\frac{z^2}{2}$) as $z \to \infty$. By contrast, every distribution in the variational family $q_\theta(z) = \frac{\theta^3}{2} z^2 e^{-\theta z}$ decays only exponentially ($-\theta z$) in the tail and contains no $e^{-z^2/2}$ term. Therefore, for no value of $\theta > 0$ (or $x, y$) can $q_\theta(z)$ match $p(z \mid x, y)$ everywhere, and $D_{\mathrm{KL}}\bigl(q_{\theta^*}(z) \,\|\, p(z \mid x, y)\bigr) > 0$ strictly.
