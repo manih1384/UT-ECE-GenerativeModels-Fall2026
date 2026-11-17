@@ -1,0 +1,1265 @@
+% !TeX root = ../../main.tex
+\question{\texorpdfstring{\lr{Normalizing Flow}}{Normalizing Flow}}
+\label{sec:question1}
+
+\subsection{بخش اول: تمرین تئوری}
+
+\subsubsection{زیر بخش اول}
+
+\subsubsubsection{قانون زنجیره‌ای در تبدیل $z\leftrightarrow x$}
+
+در این مسئله، تبدیل از $x$ به $z$ از دو لایهٔ وارون‌پذیر
+تشکیل شده است:
+\[
+u=f_1(x)=\ln x,
+\qquad
+z=f_2(u)=\frac{u-1}{2}.
+\]
+
+بنابراین، تبدیل کامل به‌صورت
+\[
+z=f_2(f_1(x))
+\]
+نوشته می‌شود.
+
+\subsubsubsection{الف) محاسبهٔ $\frac{dz}{dx}$ با استفاده از قانون زنجیره‌ای}
+
+با توجه به اینکه تبدیل از دو لایهٔ متوالی تشکیل شده است،
+با استفاده از قانون زنجیره‌ای داریم:
+\[
+\frac{dz}{dx}
+=
+\frac{dz}{du}\frac{du}{dx}.
+\]
+
+از تعریف دو لایه:
+\[
+\frac{du}{dx}=f_1'(x)=\frac{1}{x}
+\]
+و
+\[
+\frac{dz}{du}=f_2'(u)=\frac{1}{2}.
+\]
+
+در نتیجه:
+\[
+\begin{aligned}
+\frac{dz}{dx}
+&=
+f_2'(u)f_1'(x)\\
+&=
+\frac{1}{2}\frac{1}{x}\\
+&=
+\frac{1}{2x}.
+\end{aligned}
+\]
+
+بنابراین:
+\[
+\boxed{\frac{dz}{dx}=\frac{1}{2x}}.
+\]
+
+همچنین، با توجه به اینکه مشتق هر لایه در تبدیل زنجیره‌ای
+به‌صورت ضرب ظاهر می‌شود، برای قدرمطلق مشتق داریم:
+\[
+\left|\frac{dz}{dx}\right|
+=
+\left|f_2'(u)\right|
+\left|f_1'(x)\right|.
+\]
+
+با گرفتن لگاریتم:
+\[
+\log\left|\frac{dz}{dx}\right|
+=
+\log\left|f_2'(u)\right|
++
+\log\left|f_1'(x)\right|.
+\]
+
+از آنجا که $u=f_1(x)$، می‌توان این رابطه را به‌صورت
+\[
+\boxed{
+\log\left|\frac{dz}{dx}\right|
+=
+\log\left|f_2'(f_1(x))\right|
++
+\log\left|f_1'(x)\right|
+}
+\]
+نوشت.
+
+در این مسئله نیز با جایگذاری مشتق دو لایه، خواهیم داشت:
+\[
+\begin{aligned}
+\log\left|\frac{dz}{dx}\right|
+&=
+\log\left|\frac{1}{2}\right|
++
+\log\left|\frac{1}{x}\right|\\
+&=
+-\log 2-\log x\\
+&=
+-\log(2x).
+\end{aligned}
+\]
+
+بنابراین، لگاریتم دترمینان ژاکوبین کل تبدیل برابر با
+مجموع لگاریتم ژاکوبین هر یک از لایه‌ها است.
+
+\subsubsubsection{ب) محاسبهٔ $\log p_X(x)$}
+
+فرمول تغییر متغیرها برای یک تبدیل وارون‌پذیر در حالت
+یک‌بعدی به‌صورت زیر است:
+\[
+p_X(x)
+=
+p_Z(f(x))
+\left|\frac{dz}{dx}\right|.
+\]
+
+با گرفتن لگاریتم از دو طرف:
+\[
+\log p_X(x)
+=
+\log p_Z(f(x))
++
+\log\left|\frac{dz}{dx}\right|.
+\]
+
+با توجه به اینکه در بخش قبل داشتیم:
+\[
+\frac{dz}{dx}=\frac{1}{2x},
+\]
+می‌توان نوشت:
+\[
+\log\left|\frac{dz}{dx}\right|
+=
+-\log(2x).
+\]
+
+از طرفی، طبق صورت سؤال:
+\[
+z\sim\mathcal{N}(0,1),
+\]
+بنابراین لگاریتم چگالی $Z$ برابر است با:
+\[
+\log p_Z(z)
+=
+-\frac{1}{2}\log(2\pi)
+-\frac{z^2}{2}.
+\]
+
+همچنین، با توجه به تبدیل دو لایه:
+\[
+u=\ln x
+\]
+و
+\[
+z=\frac{u-1}{2},
+\]
+داریم:
+\[
+z=\frac{\ln x-1}{2}.
+\]
+
+در نتیجه:
+\[
+\begin{aligned}
+\log p_X(x)
+&=
+-\frac{1}{2}\log(2\pi)
+-\frac{1}{2}
+\left(\frac{\ln x-1}{2}\right)^2
+-\log(2x)\\
+&=
+-\frac{1}{2}\log(2\pi)
+-\frac{(\ln x-1)^2}{8}
+-\log(2x).
+\end{aligned}
+\]
+
+بنابراین:
+\[
+\boxed{
+\log p_X(x)
+=
+-\frac{1}{2}\log(2\pi)
+-\frac{(\ln x-1)^2}{8}
+-\log(2x)
+}
+\]
+
+اکنون برای $x=e$ داریم:
+\[
+\ln(e)=1.
+\]
+
+بنابراین جملهٔ مربوط به توان صفر می‌شود:
+\[
+\frac{(\ln e-1)^2}{8}
+=
+0.
+\]
+
+در نتیجه:
+\[
+\begin{aligned}
+\log p_X(e)
+&=
+-\frac{1}{2}\log(2\pi)
+-\log(2e)\\
+&=
+-\frac{1}{2}\log(2\pi)-\log 2-1.
+\end{aligned}
+\]
+
+پس:
+\[
+\boxed{
+\log p_X(e)
+=
+-\frac{1}{2}\log(2\pi)
+-\log 2-1
+}
+\]
+
+\subsubsubsection{ج) نگاشت معکوس، محاسبهٔ $\frac{dx}{dz}$ و ارزیابی در $z=0$}
+
+برای نمونه‌گیری از توزیع داده، ابتدا نگاشت معکوس $x = f^{-1}(z) = (f_1^{-1} \circ f_2^{-1})(z)$ را به‌دست می‌آوریم. با معکوس‌کردن دو لایه به‌ترتیب معکوس داریم:
+\[
+z = \frac{u-1}{2} \implies u = f_2^{-1}(z) = 2z + 1,
+\]
+و از $u = \ln x$ نتیجه می‌شود:
+\[
+x = f_1^{-1}(u) = e^u.
+\]
+با جایگذاری $u = 2z + 1$، نگاشت معکوس کل تبدیل به‌دست می‌آید:
+\[
+\boxed{x = f^{-1}(z) = e^{2z+1}}.
+\]
+
+اکنون مشتق $\frac{dx}{dz}$ را به دو روش محاسبه می‌کنیم:
+\begin{enumerate}
+  \item \textbf{محاسبهٔ مستقیم از $x = f^{-1}(z)$:} با مشتق‌گیری مستقیم نسبت به $z$ داریم:
+  \[
+  \frac{dx}{dz} = \frac{d}{dz}\left(e^{2z+1}\right) = 2e^{2z+1}.
+  \]
+  \item \textbf{محاسبه با استفاده از رابطهٔ $\frac{dx}{dz} = \left(\frac{dz}{dx}\right)^{-1}$:} از بخش (الف) داشتیم $\frac{dz}{dx} = \frac{1}{2x}$؛ بنابراین:
+  \[
+  \frac{dx}{dz} = \left(\frac{dz}{dx}\right)^{-1} = \left(\frac{1}{2x}\right)^{-1} = 2x = 2e^{2z+1}.
+  \]
+\end{enumerate}
+همان‌گونه که مشاهده می‌شود، هر دو روش عبارت یکسان $\boxed{\frac{dx}{dz} = 2e^{2z+1}}$ را نتیجه می‌دهند.
+
+برای اثبات رابطهٔ تغییر متغیرها بر حسب نگاشت معکوس، از رابطهٔ بخش (ب) یعنی $\log p_X(x) = \log p_Z(f(x)) + \log\left|\frac{dz}{dx}\right|$ آغاز می‌کنیم. از آنجا که $z = f(x) \iff x = f^{-1}(z)$ و تبدیل دوطرفه مشتق‌پذیر و یکنواست، طبق قضیهٔ مشتق تابع معکوس داریم $\frac{dz}{dx} = \left(\frac{dx}{dz}\right)^{-1}$ و در نتیجه:
+\[
+\left|\frac{dz}{dx}\right| = \left|\frac{dx}{dz}\right|^{-1}
+\implies
+\log\left|\frac{dz}{dx}\right| = \log\left(\left|\frac{dx}{dz}\right|^{-1}\right) = -\log\left|\frac{dx}{dz}\right|.
+\]
+با جایگذاری این تساوی در رابطهٔ لگاریتم چگالی، به رابطهٔ مطلوب می‌رسیم:
+\[
+\boxed{\log p_X(x) = \log p_Z(z) - \log\left|\frac{dx}{dz}\right|}.
+\]
+(به‌طور خاص در این مسئله نیز $\log p_Z(z) - \log|2e^{2z+1}| = -\frac{1}{2}\log(2\pi) - \frac{z^2}{2} - \log(2x)$ است که با نتیجهٔ بخش (ب) دقیقاً منطبق است.)
+
+در پایان، مقدار $\frac{dx}{dz}$ را در نقطهٔ $z=0$ ارزیابی می‌کنیم (که متناظر با $x = e^{2(0)+1} = e$ است):
+\[
+\left.\frac{dx}{dz}\right|_{z=0} = 2e^{2(0)+1} = 2e \implies \boxed{\left.\frac{dx}{dz}\right|_{z=0} = 2e}.
+\]
+
+
+\subsubsection{زیربخش دوم: ژاکوبین لایهٔ \texorpdfstring{\lr{Affine Coupling}}{Affine Coupling}}
+
+در این مسئله، یک لایهٔ \lr{Affine Coupling} با $D=3$ و $d=1$ در نظر گرفته شده است که در آن مؤلفهٔ اول ثابت می‌ماند. بنابراین تبدیل به‌صورت زیر است:
+
+\[
+\begin{aligned}
+y_1 &= x_1,\\
+y_2 &= x_2e^{s_1(x_1)}+t_1(x_1),\\
+y_3 &= x_3e^{s_2(x_1)}+t_2(x_1).
+\end{aligned}
+\]
+
+طبق صورت سؤال داریم:
+
+\[
+\begin{aligned}
+s_1(x_1)&=x_1,\\
+t_1(x_1)&=x_1^2,\\
+s_2(x_1)&=x_1^2,\\
+t_2(x_1)&=3x_1.
+\end{aligned}
+\]
+
+بنابراین تبدیل را می‌توان به‌صورت زیر نوشت:
+
+\[
+\boxed{
+\begin{aligned}
+y_1 &= x_1,\\
+y_2 &= x_2e^{x_1}+x_1^2,\\
+y_3 &= x_3e^{x_1^2}+3x_1.
+\end{aligned}}
+\]
+
+\subsubsubsection{الف) به‌دست آوردن رابطهٔ معکوس $f^{-1}(y)=x$}
+
+برای به‌دست آوردن تبدیل معکوس، ابتدا از رابطهٔ اول داریم:
+
+\[
+y_1=x_1
+\]
+
+بنابراین:
+
+\[
+\boxed{x_1=y_1}.
+\]
+
+حال رابطهٔ دوم را برای $x_2$ حل می‌کنیم:
+
+\[
+y_2=x_2e^{x_1}+x_1^2.
+\]
+
+با انتقال $x_1^2$ به طرف دیگر:
+
+\[
+y_2-x_1^2=x_2e^{x_1}.
+\]
+
+در نتیجه:
+
+\[
+x_2=\frac{y_2-x_1^2}{e^{x_1}}.
+\]
+
+با توجه به اینکه $x_1=y_1$، خواهیم داشت:
+
+\[
+\boxed{
+x_2=(y_2-y_1^2)e^{-y_1}
+}.
+\]
+
+به همین صورت، از رابطهٔ سوم داریم:
+
+\[
+y_3=x_3e^{x_1^2}+3x_1.
+\]
+
+پس:
+
+\[
+y_3-3x_1=x_3e^{x_1^2}
+\]
+
+و در نتیجه:
+
+\[
+x_3=\frac{y_3-3x_1}{e^{x_1^2}}.
+\]
+
+با جایگذاری $x_1=y_1$:
+
+\[
+\boxed{
+x_3=(y_3-3y_1)e^{-y_1^2}
+}.
+\]
+
+بنابراین رابطهٔ کامل تبدیل معکوس برابر است با:
+
+\[
+\boxed{
+\begin{aligned}
+x_1 &= y_1,\\
+x_2 &= (y_2-y_1^2)e^{-y_1},\\
+x_3 &= (y_3-3y_1)e^{-y_1^2}.
+\end{aligned}}
+\]
+
+نکتهٔ مهم این است که برای معکوس کردن این لایه، نیازی به معکوس کردن توابع $s$ و $t$ نداریم؛ زیرا ابتدا $x_1$ را از $y_1$ به‌دست می‌آوریم و سپس با داشتن $x_1$، تنها یک معادلهٔ خطی نسبت به $x_2$ و $x_3$ داریم.
+
+\subsubsubsection{ب) محاسبهٔ ماتریس ژاکوبین}
+
+ماتریس ژاکوبین تبدیل $f(x)=y$ به‌صورت زیر تعریف می‌شود:
+
+\[
+J=
+\frac{\partial y}{\partial x}
+=
+\begin{bmatrix}
+\dfrac{\partial y_1}{\partial x_1}
+&
+\dfrac{\partial y_1}{\partial x_2}
+&
+\dfrac{\partial y_1}{\partial x_3}
+\\[8pt]
+\dfrac{\partial y_2}{\partial x_1}
+&
+\dfrac{\partial y_2}{\partial x_2}
+&
+\dfrac{\partial y_2}{\partial x_3}
+\\[8pt]
+\dfrac{\partial y_3}{\partial x_1}
+&
+\dfrac{\partial y_3}{\partial x_2}
+&
+\dfrac{\partial y_3}{\partial x_3}
+\end{bmatrix}.
+\]
+
+از رابطهٔ
+
+\[
+y_1=x_1
+\]
+
+داریم:
+
+\[
+\frac{\partial y_1}{\partial x_1}=1,
+\qquad
+\frac{\partial y_1}{\partial x_2}=0,
+\qquad
+\frac{\partial y_1}{\partial x_3}=0.
+\]
+
+برای $y_2$:
+
+\[
+y_2=x_2e^{x_1}+x_1^2,
+\]
+
+بنابراین:
+
+\[
+\frac{\partial y_2}{\partial x_1}
+=
+x_2e^{x_1}+2x_1,
+\]
+
+\[
+\frac{\partial y_2}{\partial x_2}
+=
+e^{x_1},
+\]
+
+و
+
+\[
+\frac{\partial y_2}{\partial x_3}=0.
+\]
+
+برای $y_3$ نیز داریم:
+
+\[
+y_3=x_3e^{x_1^2}+3x_1.
+\]
+
+پس:
+
+\[
+\frac{\partial y_3}{\partial x_1}
+=
+2x_1x_3e^{x_1^2}+3,
+\]
+
+\[
+\frac{\partial y_3}{\partial x_2}=0,
+\]
+
+و
+
+\[
+\frac{\partial y_3}{\partial x_3}
+=
+e^{x_1^2}.
+\]
+
+در نتیجه ماتریس ژاکوبین برابر است با:
+
+\[
+\boxed{
+J=
+\begin{bmatrix}
+1 & 0 & 0\\
+x_2e^{x_1}+2x_1 & e^{x_1} & 0\\
+2x_1x_3e^{x_1^2}+3 & 0 & e^{x_1^2}
+\end{bmatrix}
+}.
+\]
+
+حال مقدار ژاکوبین را در نقطهٔ
+
+\[
+x=(1,2,3)
+\]
+
+به‌دست می‌آوریم. با جایگذاری:
+
+\[
+J(1,2,3)
+=
+\begin{bmatrix}
+1 & 0 & 0\\
+2e+2 & e & 0\\
+6e+3 & 0 & e
+\end{bmatrix}.
+\]
+
+بنابراین:
+
+\[
+\boxed{
+J(1,2,3)=
+\begin{bmatrix}
+1 & 0 & 0\\
+2e+2 & e & 0\\
+6e+3 & 0 & e
+\end{bmatrix}
+}.
+\]
+
+\subsubsubsection{ج) مثلثی بودن ماتریس ژاکوبین و محاسبهٔ $\log|\det J|$}
+
+با توجه به ماتریس ژاکوبین به‌دست‌آمده در بخش قبل:
+
+\[
+J=
+\begin{bmatrix}
+1 & 0 & 0\\
+x_2e^{x_1}+2x_1 & e^{x_1} & 0\\
+2x_1x_3e^{x_1^2}+3 & 0 & e^{x_1^2}
+\end{bmatrix},
+\]
+
+می‌بینیم که تمام درایه‌های بالای قطر اصلی برابر صفر هستند. بنابراین این ماتریس یک ماتریس مثلثی پایین است.
+
+برای یک ماتریس مثلثی، دترمینان برابر حاصل‌ضرب درایه‌های قطر اصلی است. بنابراین:
+
+\[
+\begin{aligned}
+\det J
+&=
+1\cdot e^{x_1}\cdot e^{x_1^2}\\
+&=
+e^{x_1+x_1^2}.
+\end{aligned}
+\]
+
+از آنجا که این مقدار همیشه مثبت است، داریم:
+
+\[
+\left|\det J\right|
+=
+e^{x_1+x_1^2}.
+\]
+
+در نتیجه:
+
+\[
+\boxed{
+\log|\det J|
+=
+x_1+x_1^2
+}.
+\]
+
+برای نقطهٔ
+
+\[
+x=(1,2,3)
+\]
+
+داریم:
+
+\[
+\log|\det J|
+=
+1+1^2
+=
+2.
+\]
+
+بنابراین:
+
+\[
+\boxed{
+\log|\det J(1,2,3)|=2
+}.
+\]
+
+نکتهٔ مهم این است که در دترمینان هیچ‌کدام از مشتقات توابع $s$ و $t$ ظاهر نمی‌شوند. اگرچه مشتق‌های آن‌ها در درایه‌های خارج از قطر ظاهر می‌شوند، یعنی:
+
+\[
+\frac{\partial y_2}{\partial x_1}
+=
+x_2e^{x_1}+2x_1
+\]
+
+و
+
+\[
+\frac{\partial y_3}{\partial x_1}
+=
+2x_1x_3e^{x_1^2}+3,
+\]
+
+اما این درایه‌ها خارج از قطر اصلی قرار دارند و در محاسبهٔ دترمینان ماتریس مثلثی نقشی ندارند.
+
+در حالت کلی نیز برای یک لایهٔ \lr{Affine Coupling} داریم:
+
+\[
+\boxed{
+\log|\det J|
+=
+\sum_i s_i(x_1)
+}.
+\]
+
+در این مسئله:
+
+\[
+\log|\det J|
+=
+s_1(x_1)+s_2(x_1)
+=
+x_1+x_1^2.
+\]
+
+بنابراین همان‌طور که انتظار داشتیم، توابع $t_i$ و مشتقات آن‌ها در مقدار دترمینان ظاهر نمی‌شوند.
+
+\subsubsubsection{د) به‌دست آوردن $x$ برای مقدار مشخص $y$}
+
+در این قسمت داریم:
+
+\[
+y=
+\left(
+1,\,
+2+e,\,
+3+e^3
+\right).
+\]
+
+از رابطهٔ معکوس بخش (الف) استفاده می‌کنیم:
+
+\[
+\begin{aligned}
+x_1 &= y_1,\\
+x_2 &= (y_2-y_1^2)e^{-y_1},\\
+x_3 &= (y_3-3y_1)e^{-y_1^2}.
+\end{aligned}
+\]
+
+ابتدا:
+
+\[
+x_1=y_1=1.
+\]
+
+برای $x_2$:
+
+\[
+\begin{aligned}
+x_2
+&=
+\left((2+e)-1^2\right)e^{-1}\\
+&=
+(1+e)e^{-1}\\
+&=
+1+e^{-1}.
+\end{aligned}
+\]
+
+پس:
+
+\[
+\boxed{x_2=1+\frac{1}{e}}.
+\]
+
+برای $x_3$:
+
+\[
+\begin{aligned}
+x_3
+&=
+\left((3+e^3)-3(1)\right)e^{-1^2}\\
+&=
+e^3e^{-1}\\
+&=
+e^2.
+\end{aligned}
+\]
+
+بنابراین:
+
+\[
+\boxed{x_3=e^2}.
+\]
+
+در نتیجه:
+
+\[
+\boxed{
+x=
+\left(
+1,\,
+1+\frac{1}{e},\,
+e^2
+\right)
+}.
+\]
+
+این قسمت همچنین نشان می‌دهد که برای وارون کردن لایه نیازی به معکوس کردن یا مشتق‌گیری از $s$ و $t$ نداریم. زیرا ابتدا از رابطهٔ
+
+\[
+y_1=x_1
+\]
+
+مستقیماً $x_1$ را به‌دست می‌آوریم و سپس با جایگذاری آن در دو رابطهٔ دیگر، $x_2$ و $x_3$ فقط با انجام عملیات جبری ساده به‌دست می‌آیند.
+
+بنابراین:
+
+\[
+\boxed{
+\text{\rl{برای محاسبهٔ $f^{-1}(y)$ نیازی به $s^{-1},t^{-1},s',t'$ نداریم.}}
+}
+\]
+
+\subsubsubsection{ه) ترکیب دو لایهٔ \lr{Affine Coupling}}
+
+فرض می‌کنیم لایهٔ دوم مؤلفه‌های $x_2$ و $x_3$ را ثابت نگه می‌دارد و مؤلفهٔ $x_1$ را تغییر می‌دهد.
+
+به‌صورت کلی، لایهٔ اول را به‌شکل
+
+\[
+y_1=x_1,
+\]
+
+\[
+y_{2,3}
+=
+x_{2,3}
+\odot
+e^{s(x_1)}
++
+t(x_1)
+\]
+
+در نظر می‌گیریم.
+
+در لایهٔ دوم، این بار $y_2,y_3$ ثابت می‌مانند و فقط مؤلفهٔ اول تغییر می‌کند. بنابراین اگر خروجی نهایی را با $z$ نشان دهیم، داریم:
+
+\[
+z_2=y_2,
+\qquad
+z_3=y_3,
+\]
+
+و
+
+\[
+z_1
+=
+y_1e^{\tilde{s}(y_2,y_3)}
++
+\tilde{t}(y_2,y_3).
+\]
+
+ژاکوبین لایهٔ اول را با $J_1$ و ژاکوبین لایهٔ دوم را با $J_2$ نشان می‌دهیم.
+
+از قانون زنجیره‌ای برای ژاکوبین داریم:
+
+\[
+\boxed{
+J_{\text{total}}
+=
+J_2J_1
+}.
+\]
+
+بنابراین برای دترمینان:
+
+\[
+\det(J_{\text{total}})
+=
+\det(J_2J_1).
+\]
+
+با استفاده از خاصیت دترمینان حاصل‌ضرب ماتریس‌ها:
+
+\[
+\det(J_2J_1)
+=
+\det(J_2)\det(J_1).
+\]
+
+در نتیجه:
+
+\[
+\boxed{
+|\det J_{\text{total}}|
+=
+|\det J_2|
+|\det J_1|
+}.
+\]
+
+حال با گرفتن لگاریتم:
+
+\[
+\begin{aligned}
+\log|\det J_{\text{total}}|
+&=
+\log
+\left(
+|\det J_2|
+|\det J_1|
+\right)\\
+&=
+\log|\det J_2|
++
+\log|\det J_1|.
+\end{aligned}
+\]
+
+بنابراین:
+
+\[
+\boxed{
+\log|\det J_{\text{total}}|
+=
+\log|\det J_1|
++
+\log|\det J_2|
+}.
+\]
+
+پس نشان داده شد که برای ترکیب دو لایهٔ \lr{Affine Coupling}، لگاریتم قدرمطلق دترمینان ژاکوبین کل برابر با مجموع لگاریتم قدرمطلق دترمینان ژاکوبین دو لایه است.
+
+این ویژگی یکی از دلایل اصلی استفاده از \lr{Affine Coupling} در \lr{Normalizing Flow} است؛ زیرا به‌جای محاسبهٔ مستقیم دترمینان یک ماتریس پیچیده، می‌توان لگاریتم دترمینان هر لایه را جداگانه و با هزینهٔ محاسباتی کم محاسبه کرد.
+
+
+\subsection{بخش دوم: پیاده‌سازی عملی}
+
+در این بخش، مدل \lr{Real NVP (Real-valued Non-Volume Preserving)} \cite{Dinh2017RealNVP} با استفاده از کتابخانهٔ \lr{PyTorch} پیاده‌سازی و بررسی می‌شود. هدف در مدل‌های جریان عادی‌ساز، یادگیری یک نگاشت وارون‌پذیر و مشتق‌پذیر $f_\theta: \mathbb{R}^D \to \mathbb{R}^D$ است که داده‌ها را از توزیع پیچیدهٔ $p_X(x)$ به یک توزیع ساده‌تر، یعنی توزیع نرمال استاندارد \mbox{$p_Z(z) = \mathcal{N}(\mathbf{0}, \mathbf{I}_D)$}، منتقل کند. با استفاده از فرمول تغییر متغیرها می‌توان درست‌نمایی داده‌ها را به‌صورت دقیق محاسبه کرد. همچنین، به‌دلیل وارون‌پذیر بودن نگاشت، می‌توان با نمونه‌گیری از توزیع پیشین و اعمال تبدیل معکوس، داده‌های جدید تولید کرد.
+
+تمام آزمایش‌ها در نوت‌بوک \lr{\texttt{HW2\_Q1\_RealNVP.ipynb}} و روی پردازندهٔ گرافیکی \lr{NVIDIA GeForce RTX 4060 Laptop GPU} اجرا شده‌اند. برای تکرارپذیری نتایج نیز از بذر تصادفی ثابت $\text{seed} = 42$ استفاده شده است.
+
+\paragraph{تفاوت‌های پیاده‌سازی با مقالهٔ مرجع \cite{Dinh2017RealNVP}:}
+برای اجرای مدل با منابع محاسباتی در دسترس و روی مجموعه‌دادهٔ \lr{MNIST}، چند تغییر نسبت به مقالهٔ اصلی در نظر گرفته شده است:
+\begin{itemize}
+  \item در شبکه‌های تولیدکنندهٔ مقیاس $s$ و انتقال $t$، به‌جای \lr{Weight Normalization} و \lr{BatchNorm} از \lr{InstanceNorm2d} با تنظیم \lr{affine=False} استفاده شده است. به این ترتیب، خروجی این شبکه‌ها برای هر نمونه به‌صورت مستقل محاسبه می‌شود.
+  \item در هر یک از شبکه‌های $s$ و $t$ از $2$ بلوک ماندهٔ (\lr{ResNet}) با $64$ کانال استفاده شده است.
+  \item برای تصاویر $28\times28$ مجموعه‌دادهٔ \lr{MNIST}، معماری چندمقیاسه با $2$ مرحلهٔ کاهش ابعاد فضایی و یک مرحلهٔ پایانی پیاده‌سازی شده است.
+\end{itemize}
+
+
+\subsubsection{زیربخش اول: پیاده‌سازی و آزمایش روی \texorpdfstring{\lr{Two Moons}}{Two Moons}}
+
+\subsubsubsection{الف) پیاده‌سازی لایهٔ \texorpdfstring{\lr{Affine Coupling}}{Affine Coupling} و بررسی وارون‌پذیری}
+
+برای ورودی دوبعدی $x \in \mathbb{R}^2$، از ماسک دودویی \lr{$m \in \{[0,1], [1,0]\}$} استفاده شده است. مؤلفه‌ای که مقدار ماسک آن برابر $1$ است، بدون تغییر باقی می‌ماند و به‌عنوان ورودی به دو شبکهٔ عصبی جداگانهٔ $\tilde{s}$ و $\tilde{t}$ داده می‌شود. خروجی این دو شبکه به‌ترتیب برای محاسبهٔ مقیاس و انتقال مؤلفه‌های دیگر به کار می‌رود.
+
+برای محدود کردن مقدار مقیاس و شروع آموزش از تبدیل همانی، خروجی دو شبکه به‌صورت زیر تعریف شده است:
+\[
+s = a_s \odot \tanh\!\bigl(\tilde{s}(m \odot x)\bigr) \odot (1 - m),
+\qquad
+t = \bigl(a_t \odot \tilde{t}(m \odot x) + b_t\bigr) \odot (1 - m),
+\]
+که در آن $a_s, a_t, b_t \in \mathbb{R}^2$ پارامترهای یادگرفتنی با مقدار اولیهٔ صفر هستند. در نتیجه، در ابتدای آموزش $s = \mathbf{0}$ و $t = \mathbf{0}$ خواهد بود و هر لایه مانند تابع همانی عمل می‌کند. همچنین، استفاده از تابع $\tanh$ باعث می‌شود خروجی شبکهٔ مقیاس محدود بماند و مقدار ضریب نمایی بیش‌ازحد بزرگ نشود.
+
+تبدیل مستقیم، تبدیل معکوس و لگاریتم دترمینان ژاکوبین به‌صورت زیر محاسبه می‌شوند:
+\[
+\begin{aligned}
+z &= m \odot x + (1 - m) \odot \bigl(x \odot \exp(s) + t\bigr), \\
+x &= m \odot z + (1 - m) \odot \bigl((z - t) \odot \exp(-s)\bigr), \\
+\log\left|\det J\right| &= \sum_{d=1}^{2} (1 - m_d)\, s_d(m \odot x).
+\end{aligned}
+\]
+
+برای بررسی صحت پیاده‌سازی، پیش از آموزش یک آزمون با وزن‌های تصادفی و غیرصفر اجرا شد. در این آزمون، بیشینهٔ خطای بازسازی چرخه‌ای $\|f^{-1}(f(x)) - x\|_\infty$ برابر با $3.58 \times 10^{-7}$ به‌دست آمد. همچنین، اختلاف میان $\log|\det J|$ تحلیلی و مقدار محاسبه‌شده با تابع \lr{\texttt{torch.autograd.functional.jacobian}} برابر با $1.34 \times 10^{-7}$ به‌دست آمد. این دو نتیجه نشان می‌دهند که تبدیل مستقیم، معکوس و محاسبهٔ ژاکوبین به‌درستی پیاده‌سازی شده‌اند.
+
+\subsubsubsection{ب) معماری مدل و تنظیمات آموزش روی \texorpdfstring{\lr{Two Moons}}{Two Moons}}
+
+مدل مورد استفاده شامل $K = 8$ لایهٔ \lr{Affine Coupling} با ماسک‌های متناوب \lr{$[0, 1]$} و \lr{$[1, 0]$} است. در هر لایه، شبکه‌های $\tilde{s}$ و $\tilde{t}$ به‌صورت جداگانه پیاده‌سازی شده‌اند. هر شبکه یک پرسپترون چندلایه (\lr{MLP}) با $3$ لایهٔ پنهان، $128$ نورون در هر لایه و تابع فعال‌سازی \lr{ReLU} است.
+
+داده‌ها با استفاده از تابع \lr{\texttt{make\_moons(noise=0.06)}} تولید شده‌اند. برای مجموعهٔ آموزش از $20{,}000$ نمونه با بذر \lr{\texttt{random\_state=42}} و برای مجموعهٔ آزمون مستقل از $5{,}000$ نمونه با بذر \lr{\texttt{random\_state=43}} استفاده شده است. هر دو مجموعه با میانگین و انحراف معیار محاسبه‌شده از مجموعهٔ آموزش استانداردسازی شده‌اند. مشخصات مدل و تنظیمات آموزش در جدول~\ref{tab:moons-config} آمده است.
+
+\begin{table}[H]
+  \centering
+  \caption{مشخصات معماری و ابرپارامترهای آموزش \lr{Real NVP} دوبعدی روی دادهٔ \lr{Two Moons}.}
+  \label{tab:moons-config}
+  \resizebox{\textwidth}{!}{%
+  \begin{tabular}{|l|l|l|l|}
+    \hline
+    \rowcolor{dgmLight}
+    \textbf{مولفه} & \textbf{مقدار / پیکربندی} & \textbf{مولفه} & \textbf{مقدار / پیکربندی} \\
+    \hline
+    تعداد لایه‌ها ($K$) & $8$ لایه با ماسک متناوب & تعداد کل پارامترها & $538{,}704$ \\
+    \hline
+    شبکه‌های $\tilde{s}$ و $\tilde{t}$ & دو \lr{MLP} مجزا با ساختار $2 \to 128^3 \to 2$ و \lr{ReLU} & تابع هدف & میانگین \lr{NLL} بر حسب \lr{nat} \\
+    \hline
+    حجم داده‌ها & $20{,}000$ آموزش / $5{,}000$ آزمون مستقل & بهینه‌ساز & \lr{Adam} با نرخ پایه $10^{-3}$ \\
+    \hline
+    اندازهٔ دسته (\lr{Batch}) & $512$ (نمونه‌گیری تصادفی در هر گام) & زمان‌بند نرخ یادگیری & کاهش کسینوسی (\lr{Cosine}) در $3{,}000$ گام \\
+    \hline
+    بذرهای تولید داده & آموزش: $42$ / آزمون: $43$ & برش گرادیان (\lr{Clip}) & نُرم کل حداکثر $10.0$ \\
+    \hline
+  \end{tabular}%
+  }
+\end{table}
+
+\subsubsubsection{ج) نتایج کمی، چگالی آموخته‌شده و فضای نهان}
+
+مدل مرجع با $K = 8$ پس از $3{,}000$ گام آموزش، به میانگین \lr{NLL} برابر با $1.3328$~\lr{nat} روی داده‌های آموزش و \textbf{$1.3501$~\lr{nat} روی مجموعهٔ ارزیابی} رسید. همان‌طور که در شکل~\ref{fig:moons-loss} دیده می‌شود، مقدار زیان در ابتدای آموزش حدود $2.84$~\lr{nat} بود و در ادامه کاهش یافت. این کاهش در طول آموزش نسبتاً هموار بود و در گام‌های پایانی، هم‌زمان با کاهش نرخ یادگیری، تغییرات زیان کمتر شد.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.96\textwidth]{images/q1/moons_training_loss.png}
+  \caption{منحنی زیان آموزش (\lr{NLL} بر حسب \lr{nat} روی هر نمونه) و برنامهٔ کاهش کسینوسی نرخ یادگیری در $3{,}000$ گام برای مدل مرجع $K = 8$.}
+  \label{fig:moons-loss}
+\end{figure}
+
+در شکل~\ref{fig:moons-density}، چگالی احتمال یادگرفته‌شده $p_X(x)$ و لگاریتم آن، یعنی $\log p_X(x)$، روی فضای استانداردشده نمایش داده شده‌اند. برای بررسی نرمال‌بودن چگالی، انتگرال‌گیری عددی روی شبکهٔ مربعی $[-2.5, 2.5]^2$ انجام شد و مقدار
+$\iint p_X(x)\,dx_1\,dx_2 = 1.0000$
+به‌دست آمد. در نمودار، شکل کلی دو هلال بازتولید شده است؛ با این حال، یک ناحیهٔ باریک با چگالی کم بین دو هلال دیده می‌شود. این ناحیه با پیوستگی نگاشت وارون‌پذیر مدل سازگار است و نشان می‌دهد که چگالی آموخته‌شده بین دو بخش داده به‌طور کامل به صفر نمی‌رسد.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.96\textwidth]{images/q1/moons_density.png}
+  \caption{چگالی احتمال آموخته‌شده $p_X(x)$ با انتگرال‌گیری عددی برابر $1.000$ (چپ) و لگاریتم چگالی به همراه نمونه‌های واقعی آزمون (راست).}
+  \label{fig:moons-density}
+\end{figure}
+
+در سمت چپ شکل~\ref{fig:moons-samples-latent}، $5{,}000$ نمونهٔ تولیدشده با استفاده از $x = f_\theta^{-1}(z)$ در کنار داده‌های آزمون نشان داده شده‌اند. نمونه‌های تولیدشده با ساختار کلی داده‌های آزمون تطابق خوبی دارند. در سمت راست شکل، کدهای نهفتهٔ داده‌های آموزش، یعنی $z = f_\theta(x_{\text{train}})$، با رنگ‌بندی بر اساس برچسب هر هلال نمایش داده شده‌اند. میانگین تجربی این کدها برابر با \lr{$[0.0014, -0.0025]$} و انحراف معیار آن‌ها برابر با \lr{$[0.9940, 0.9936]$} است. این مقادیر به میانگین صفر و انحراف معیار یک توزیع نرمال استاندارد $\mathcal{N}(0, I_2)$ نزدیک هستند. در نمودار نیز کدها در کنار خطوط تراز $1\sigma$، $2\sigma$ و $3\sigma$ این توزیع قرار گرفته‌اند.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.96\textwidth]{images/q1/moons_samples_latent.png}
+  \caption{مقایسهٔ نمونه‌های تولیدشده با داده‌های آزمون (چپ) و توزیع کدهای نهفتهٔ داده‌های آموزش $z = f_\theta(x)$ در مقایسه با ترازهای $\mathcal{N}(0, I_2)$ (راست).}
+  \label{fig:moons-samples-latent}
+\end{figure}
+
+\subsubsubsection{د) آزمایش‌های تحلیلی: اثر عمق شبکه و تناوب ماسک}
+
+\paragraph{۱) مقایسهٔ عمق شبکه ($K \in \{1, 2, 4, 8, 16\}$):}
+برای بررسی اثر تعداد لایه‌ها بر عملکرد مدل، پنج مدل با عمق‌های مختلف و تنظیمات یکسان آموزش داده شدند. نتایج عددی در جدول~\ref{tab:moons-depth} و نمودار \lr{Test NLL} در شکل~\ref{fig:moons-depth} آمده است. در این شکل، چگالی‌های آموخته‌شده برای عمق‌های مختلف نیز با یکدیگر مقایسه شده‌اند.
+
+\begin{table}[H]
+  \centering
+  \caption{مقایسهٔ کمی اثر عمق شبکه ($K$) و حذف تناوب ماسک روی دادهٔ \lr{Two Moons} پس از $3{,}000$ گام آموزش.}
+  \label{tab:moons-depth}
+  \resizebox{0.96\textwidth}{!}{%
+  \begin{tabular}{|c|l|r|c|c|}
+    \hline
+    \rowcolor{dgmLight}
+    \textbf{عمق ($K$)} & \textbf{سیاست ماسک} & \textbf{تعداد پارامترها} & \textbf{\lr{Train NLL (nat)}} & \textbf{\lr{Test NLL (nat)}} \\
+    \hline
+    $1$ & \lr{Alternating ($[0,1]$)} & $67{,}338$ & $2.4961$ & $2.4964$ \\
+    $2$ & \lr{Alternating} & $134{,}676$ & $1.9845$ & $1.9875$ \\
+    $4$ & \lr{Alternating} & $269{,}352$ & $1.5204$ & $1.5330$ \\
+    $8$ & \lr{Alternating} (مرجع) & $538{,}704$ & $1.3328$ & $\mathbf{1.3501}$ \\
+    $16$ & \lr{Alternating} & $1{,}077{,}408$ & $1.3144$ & $\mathbf{1.3302}$ \\
+    \hline
+    $8$ & ثابت \lr{$[0,1]$} (بدون تناوب) & $538{,}704$ & $2.4810$ & $2.4823$ \\
+    \hline
+  \end{tabular}%
+  }
+\end{table}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.98\textwidth]{images/q1/moons_depth_comparison.png}
+  \caption{تغییرات \lr{NLL} ارزیابی و آموزش بر حسب عمق $K$ (بالا) و مقایسهٔ بصری چگالی‌های آموخته‌شده برای $K \in \{1, 2, 4, 8, 16\}$ (پایین).}
+  \label{fig:moons-depth}
+\end{figure}
+
+\begin{itemize}
+  \item \textbf{چرا یک لایه ($K=1$) کافی نیست؟} در هر لایهٔ \lr{Affine Coupling} فقط بخشی از ابعاد تغییر می‌کنند. برای مثال، با ماسک \lr{$[0,1]$} مؤلفهٔ دوم ثابت می‌ماند و داریم $z_2 = x_2$؛ در مقابل، مؤلفهٔ اول به‌صورت $z_1 = x_1 e^{s(x_2)} + t(x_2)$ تغییر می‌کند. در نتیجه، توزیع حاشیه‌ای $p_X(x_2)$ باید همان توزیع نرمال استاندارد $\mathcal{N}(0, 1)$ باقی بماند. همچنین، توزیع شرطی $p_X(x_1 \mid x_2)$ در این حالت گوسی و تک‌مدی (\lr{Unimodal}) است. بنابراین، یک لایه نمی‌تواند ساختار خمیدهٔ دو هلال را به‌خوبی مدل کند. این موضوع در شکل~\ref{fig:moons-depth} و مقدار $\mathrm{Test~NLL} = 2.4964$~\lr{nat} نیز دیده می‌شود.
+  \item \textbf{آیا افزایش عمق از یک جایی به بعد کمک می‌کند؟} با افزایش تعداد لایه‌ها از $K=1$ به $K=8$، مقدار \lr{Test NLL} به‌طور محسوسی کاهش می‌یابد:
+  $2.4964 \to 1.9875 \to 1.5330 \to 1.3501$.
+  اما با افزایش دوبارهٔ عمق از $K=8$ به $K=16$، با وجود دو برابر شدن تعداد پارامترها و رسیدن آن به بیش از یک میلیون، بهبود \lr{Test NLL} فقط $0.0199$~\lr{nat} است. بنابراین، افزایش عمق پس از یک نقطه بازده کمتری دارد. به نظر می‌رسد مدل با $8$ لایه بخش زیادی از ساختار دو هلال را یاد گرفته است و افزایش بیشتر عمق تأثیر کمتری بر نتیجه دارد. نویز داده با $\text{noise}=0.06$ و محدودیت‌های نگاشت پیوسته و وارون‌پذیر نیز می‌توانند در باقی‌ماندن اختلاف با توزیع داده نقش داشته باشند.
+\end{itemize}
+
+\paragraph{۲) مقایسهٔ ماسک ثابت \lr{$[0,1]$} با ماسک متناوب:}
+در این آزمایش، هر $8$ لایه از ماسک یکسان \lr{$[0,1]$} استفاده می‌کنند و تناوب ماسک‌ها حذف می‌شود. همان‌طور که در جدول~\ref{tab:moons-depth} و شکل~\ref{fig:moons-nonalt} دیده می‌شود، مقدار \lr{Test NLL} از $1.3501$~\lr{nat} در حالت متناوب به $2.4823$~\lr{nat} افزایش می‌یابد. این مقدار تقریباً با نتیجهٔ مدل تک‌لایهٔ $K=1$ برابر است. چگالی آموخته‌شده و نمونه‌های تولیدشده در شکل~\ref{fig:moons-nonalt} نیز نشان می‌دهند که مدل با ماسک ثابت نمی‌تواند شکل دو هلال را بازتولید کند و چگالی آن بیشتر به یک ابر گوسی کشیده‌شده در امتداد $x_1$ شباهت دارد.
+
+دلیل این نتیجه آن است که با ثابت ماندن ماسک \lr{$[0,1]$}، مؤلفهٔ دوم ($x_2$) در تمام لایه‌ها بدون تغییر باقی می‌ماند؛ یعنی $z_2 = x_2$. در این حالت، هر لایه فقط مؤلفهٔ اول را بر اساس $x_2$ تغییر می‌دهد. ترکیب $K$ تبدیل متوالی از این نوع را می‌توان به‌صورت زیر نوشت:
+\[
+z_1 = \Bigl(\prod_{k=1}^{K} e^{s_k(x_2)}\Bigr) x_1 + \tilde{t}_{\text{eff}}(x_2) = e^{\sum_{k=1}^{K} s_k(x_2)} x_1 + \tilde{t}_{\text{eff}}(x_2),
+\]
+بنابراین، با وجود افزایش تعداد لایه‌ها، تبدیل نهایی همچنان یک تبدیل آفین شرطی نسبت به $x_2$ است. در نتیجه، افزایش عمق بدون تغییر ماسک، توانایی جدیدی برای تغییر مؤلفهٔ ثابت ایجاد نمی‌کند. به همین دلیل، استفاده از ماسک‌های متناوب برای تبدیل همهٔ مؤلفه‌ها ضروری است.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.98\textwidth]{images/q1/moons_non_alternating.png}
+  \caption{چگالی آموخته‌شده (چپ)، نمونه‌های تولیدشده در مقایسه با دادهٔ واقعی (وسط) و افت عملکرد در مقایسه با ماسک متناوب (راست) برای مدل $K=8$ با ماسک ثابت \lr{$[0,1]$}.}
+  \label{fig:moons-nonalt}
+\end{figure}
+
+
+\subsubsection{زیربخش دوم: آموزش و ارزیابی \texorpdfstring{\lr{Real NVP}}{Real NVP} چندمقیاسه روی \texorpdfstring{\lr{MNIST}}{MNIST}}
+
+\subsubsubsection{الف) آماده‌سازی داده، گسسته‌زدایی و تبدیل \texorpdfstring{\lr{Logit}}{Logit}}
+
+مجموعهٔ آموزش استاندارد \lr{MNIST} شامل $60{,}000$ تصویر با ابعاد $28\times28$ است. این مجموعه با بذر ثابت $\text{seed}=42$ به $55{,}000$ تصویر آموزش و $5{,}000$ تصویر اعتبارسنجی تقسیم شده است. مجموعهٔ اعتبارسنجی فقط برای انتخاب بهترین \lr{checkpoint} استفاده می‌شود و مجموعهٔ آزمون استاندارد، شامل $10{,}000$ تصویر، برای ارزیابی نهایی نگه داشته شده است.
+
+از آنجا که مقادیر پیکسل‌ها گسسته و در بازهٔ $k \in \{0, \dots, 255\}$ هستند، ابتدا گسسته‌زدایی یکنواخت (\lr{Uniform Dequantization}) انجام می‌شود تا ورودی به مقادیر پیوسته تبدیل شود. سپس تبدیل وارون‌پذیر \lr{Logit} با ضریب $\alpha = 0.05$ روی داده‌ها اعمال می‌شود:
+\[
+x = \frac{k + u}{256} \in [0, 1)^D, \quad u \sim U[0, 1),
+\qquad
+p_i = \alpha + (1 - 2\alpha)x_i,
+\qquad
+y_i = \log\frac{p_i}{1 - p_i}.
+\]
+از آنجا که تبدیل \lr{Logit} چگالی را تغییر می‌دهد، باید لگاریتم دترمینان ژاکوبین آن نیز در محاسبهٔ درست‌نمایی وارد شود. این مقدار برابر است با:
+\[
+\log p_X(x) = \log p_Y(y) + \sum_{i=1}^{784} \log\left|\frac{\partial y_i}{\partial x_i}\right|
+= \log p_Y(y) + \sum_{i=1}^{784} \log\frac{1 - 2\alpha}{p_i(1 - p_i)}.
+\]
+برای نمایش تصاویر تولیدشده، تبدیل معکوس \lr{Logit} به‌صورت
+$\hat{x} = \operatorname{clip}\bigl(\frac{\sigma(y) - \alpha}{1 - 2\alpha},\, 0,\, 1\bigr)$
+اعمال می‌شود. همچنین، معیار \lr{Bits Per Dimension (BPD)} برای بعد $D = 28 \times 28 = 784$ به‌صورت زیر محاسبه می‌شود:
+\[
+\text{BPD}(x) = \frac{-\log p_X(x)}{D \ln 2} + 8.
+\]
+
+\subsubsubsection{ب) اجزای مدل و معماری چندمقیاسه}
+
+معماری چندمقیاسهٔ \lr{Real NVP} در شکل~\ref{fig:mnist-arch} نشان داده شده است. ابعاد تانسورها و ترتیب لایه‌ها نیز در جدول~\ref{tab:mnist-arch} آمده‌اند. اجزای اصلی مدل به‌صورت زیر پیاده‌سازی شده‌اند:
+\begin{enumerate}
+  \item \textbf{لایهٔ \lr{Squeeze} و \lr{Unsqueeze}:} این لایه هر بلوک فضایی $2 \times 2$ را بدون تغییر تعداد کل مقادیر، به چهار کانال منتقل می‌کند:
+  $(C, H, W) \leftrightarrow (4C, H/2, W/2)$.
+  چون این تبدیل فقط جای مقادیر را تغییر می‌دهد، داریم $\log|\det J| = 0$. آزمون واحد نیز نشان داد که تبدیل معکوس \lr{Unsqueeze(Squeeze($x$))} ورودی را با خطای دقیق $0.0$ (تساوی بیتی) بازمی‌گرداند.
+  
+  \item \textbf{ماسک‌های شطرنجی (\lr{Checkerboard}) و کانالی (\lr{Channel-wise}):} در ماسک شطرنجی، مقدار ماسک در مکان $(i, j)$ زمانی برابر $1$ است که $(i + j) \bmod 2$ با پاریتی انتخاب‌شده برای لایه برابر باشد. در ماسک کانالی نیز نیمی از کانال‌ها، یعنی نیمهٔ اول یا دوم، ثابت می‌مانند. پاریتی ماسک‌ها در لایه‌های متوالی تغییر می‌کند تا در نهایت همهٔ مؤلفه‌ها امکان تغییر داشته باشند.
+  
+  \item \textbf{شبکه‌های \lr{ResNet} برای محاسبهٔ $s$ و $t$:} شبکه‌های $\tilde{s}$ و $\tilde{t}$ به‌صورت دو شبکهٔ مستقل پیاده‌سازی شده‌اند. در تمام کانولوشن‌ها از \lr{bias} استفاده نشده است. هر شبکه ابتدا یک کانولوشن $3\times 3$ از $C$ به $64$ کانال دارد که در آن از نرمال‌سازی و تابع فعال‌ساز استفاده نمی‌شود. پس از آن، دو بلوک مانده با ساختار زیر قرار می‌گیرند:
+  \[
+  h = \text{ReLU}(\text{IN}(\text{conv}_1(x))),
+  \qquad
+  \text{out} = \text{ReLU}(\text{IN}(\text{conv}_2(h)) + x).
+  \]
+  در این بلوک‌ها از \lr{\texttt{InstanceNorm2d(64, affine=False)}} استفاده شده است. در پایان نیز یک کانولوشن $3\times 3$ از $64$ به $C$ کانال قرار دارد. ضرایب پایدارسازی $a_s, a_t, b_t$ با شکل $(1, C, H, W)$ و مقدار اولیهٔ صفر تعریف شده‌اند. به این ترتیب، لایه در ابتدای آموزش به تابع همانی تبدیل می‌شود و نیازی به تغییر مقداردهی اولیهٔ وزن‌های پیش‌فرض \lr{PyTorch} نیست.
+  
+  \item \textbf{لایهٔ \lr{FlowBatchNorm2d}:} پس از هر لایهٔ \lr{Coupling}، یک لایهٔ \lr{FlowBatchNorm2d} قرار داده شده است. این لایه با پارامترهای یادگرفتنی $\gamma_c, \beta_c$ که هر دو در ابتدا صفر هستند و $\varepsilon = 10^{-5}$، به‌صورت زیر عمل می‌کند:
+  \[
+  y = e^{\gamma_c}\frac{x - \mu_c}{\sqrt{\sigma_c^2 + \varepsilon}},
+  \qquad
+  \log\left|\det J_{\text{BN}}\right| = H W \sum_{c=1}^{C} \left(\gamma_c - \frac{1}{2}\log(\sigma_c^2 + \varepsilon)\right).
+  \]
+  هنگام آموزش، میانگین و واریانس هر دسته با مخرج $N = \text{Batch} \times H \times W$ محاسبه می‌شوند. میانگین متحرک در نخستین گام با آمار همان دسته مقداردهی اولیه می‌شود و از گام دوم با ضریب $\text{momentum} = 0.05$ به‌روزرسانی می‌گردد. در زمان ارزیابی و هنگام اجرای تبدیل معکوس نیز از آمار متحرک استفاده می‌شود.
+\end{enumerate}
+
+\begin{figure}[H]
+  \centering
+  \begin{LTR}
+  \resizebox{\textwidth}{!}{%
+  \begin{tikzpicture}[
+      >=stealth,
+      font=\footnotesize,
+      node distance=0.6cm,
+      io/.style={rectangle, draw=blue!70!black, fill=blue!8, rounded corners=4pt, thick, align=center, inner sep=5pt, minimum height=10mm},
+      block/.style={rectangle, draw=dgmAccent, fill=dgmLight, rounded corners=4pt, thick, align=center, inner sep=5pt, minimum height=10mm},
+      squeeze/.style={rectangle, draw=teal!80!black, fill=teal!10, rounded corners=4pt, thick, align=center, inner sep=5pt, minimum height=10mm},
+      latent/.style={rectangle, draw=orange!80!black, fill=orange!12, rounded corners=4pt, thick, align=center, inner sep=5pt, minimum height=10mm}
+  ]
+
+  % Top row: Scale 1
+  \node[io] (y) {\textbf{\rl{ورودی تبدیل‌یافته}}\\$\mathbf{y} \in \mathbb{R}^{1 \times 28 \times 28}$};
+  \node[block, right=0.55cm of y] (s1chk) {\textbf{\rl{مقیاس ۱: شطرنجی}}\\$\text{3}\times(\text{Coupling}+\text{FlowBN})$\\$1 \times 28 \times 28$};
+  \node[squeeze, right=0.55cm of s1chk] (sq1) {\textbf{\lr{Squeeze}}\\$1\times 28\times 28$\\$\to 4\times 14\times 14$};
+  \node[block, right=0.55cm of sq1] (s1chn) {\textbf{\rl{مقیاس ۱: کانالی}}\\$\text{3}\times(\text{Coupling}+\text{FlowBN})$\\$4 \times 14 \times 14$};
+  \node[squeeze, right=0.55cm of s1chn] (sp1) {\textbf{\lr{Factor-out}}\\$\text{Chunk}(2)$};
+  \node[latent, above=0.65cm of sp1] (z1) {$\mathbf{z}_1 \in \mathbb{R}^{2\times 14\times 14}$\\\rl{($392$ بُعد)}};
+
+  \draw[->, very thick, dgmAccent] (y) -- (s1chk);
+  \draw[->, very thick, dgmAccent] (s1chk) -- (sq1);
+  \draw[->, very thick, dgmAccent] (sq1) -- (s1chn);
+  \draw[->, very thick, dgmAccent] (s1chn) -- (sp1);
+  \draw[->, very thick, orange!80!black] (sp1) -- (z1);
+
+  % Bottom row: Scale 2 + Final Stage (ample vertical clearance above z2)
+  \node[block, below=2.30cm of s1chk] (s2chk) {\textbf{\rl{مقیاس ۲: شطرنجی}}\\$\text{3}\times(\text{Coupling}+\text{FlowBN})$\\$2 \times 14 \times 14$};
+  \node[squeeze, right=0.55cm of s2chk] (sq2) {\textbf{\lr{Squeeze}}\\$2\times 14\times 14$\\$\to 8\times 7\times 7$};
+  \node[block, right=0.55cm of sq2] (s2chn) {\textbf{\rl{مقیاس ۲: کانالی}}\\$\text{3}\times(\text{Coupling}+\text{FlowBN})$\\$8 \times 7 \times 7$};
+  \node[squeeze, right=0.55cm of s2chn] (sp2) {\textbf{\lr{Factor-out}}\\$\text{Chunk}(2)$};
+  \node[latent, above=0.55cm of sp2] (z2) {$\mathbf{z}_2 \in \mathbb{R}^{4\times 7\times 7}$\\\rl{($196$ بُعد)}};
+  \node[block, right=0.55cm of sp2] (fin) {\textbf{\rl{مرحلهٔ پایانی: شطرنجی}}\\$\text{4}\times(\text{Coupling}+\text{FlowBN})$\\$4 \times 7 \times 7$};
+  \node[latent, right=0.55cm of fin] (z3) {$\mathbf{z}_3 \in \mathbb{R}^{4\times 7\times 7}$\\\rl{($196$ بُعد)}};
+
+  \draw[->, very thick, dgmAccent] (sp1.south) -- ++(0,-0.40) -| (s2chk.north);
+  \draw[->, very thick, dgmAccent] (s2chk) -- (sq2);
+  \draw[->, very thick, dgmAccent] (sq2) -- (s2chn);
+  \draw[->, very thick, dgmAccent] (s2chn) -- (sp2);
+  \draw[->, very thick, orange!80!black] (sp2) -- (z2);
+  \draw[->, very thick, dgmAccent] (sp2) -- (fin);
+  \draw[->, very thick, orange!80!black] (fin) -- (z3);
+
+  \node[io, below=0.85cm of fin, xshift=-1.6cm] (zcat) {\textbf{\rl{فضای نهان کامل:}} $\mathbf{z} = \mathrm{concat}(\mathbf{z}_1, \mathbf{z}_2, \mathbf{z}_3) \in \mathbb{R}^{784} \sim \mathcal{N}(\mathbf{0}, \mathbf{I}_{784})$};
+  \draw[->, thick, dashed, orange!80!black] (z3.south) |- (zcat.east);
+
+  \end{tikzpicture}%
+  }
+  \end{LTR}
+  \caption{نمودار معماری چندمقیاسهٔ \lr{Real NVP} برای مجموعه‌دادهٔ \lr{MNIST}. در این معماری، دو مرحلهٔ \lr{Factor-out} و یک مرحلهٔ پایانی به کار رفته‌اند و مجموع ابعاد فضای نهان برابر با $392 + 196 + 196 = 784$ است.}
+  \label{fig:mnist-arch}
+\end{figure}
+
+برای بررسی وارون‌پذیری، مدل کامل با تعداد کل $\mathbf{4{,}882{,}778}$ پارامتر در حالت ارزیابی آزمایش شد. در دقت مضاعف (\lr{float64})، خطای بازسازی چرخه‌ای برابر با $7.99 \times 10^{-15}$ و اختلاف لگاریتم دترمینان برابر با $1.14 \times 10^{-13}$ بود. در دقت \lr{float32} مورد استفاده هنگام آموزش نیز میانگین خطای بازسازی چرخه‌ای روی ۱۶ لایهٔ ترکیبی برابر با $1.01 \times 10^{-4}$ به‌دست آمد.
+
+\begin{table}[H]
+  \centering
+  \caption{جدول لایه‌ها و ابعاد تانسورها در معماری چندمقیاسهٔ \lr{Real NVP} برای \lr{MNIST} ($D = 784$).}
+  \label{tab:mnist-arch}
+  \resizebox{\textwidth}{!}{%
+  \begin{tabular}{|l|c|c|c|l|}
+    \hline
+    \rowcolor{dgmLight}
+    \textbf{مرحله} & \textbf{نوع ماسک و تعداد لایه} & \textbf{شکل تانسور} & \textbf{بعد \lr{Factor-out}} & \textbf{توضیحات} \\
+    \hline
+    پیش‌پردازش & \lr{Dequantize + Logit ($\alpha=0.05$)} & $1 \times 28 \times 28$ & --- & گسسته‌زدایی یکنواخت و تبدیل به $\mathbb{R}^{784}$ \\
+    \hline
+    مقیاس ۱ (بخش ۱) & \lr{$3 \times$ Checkerboard Coupling + FlowBN} & $1 \times 28 \times 28$ & --- & پاریتی متناوب \lr{$0, 1, 0$} \\
+    \lr{Squeeze 1} & تغییر شکل فضایی به کانال & $4 \times 14 \times 14$ & --- & جابه‌جایی بلوک‌های $2\times 2$ ($\log|\det|=0$) \\
+    مقیاس ۱ (بخش ۲) & \lr{$3 \times$ Channel Coupling + FlowBN} & $4 \times 14 \times 14$ & \lr{$z_1: 2 \times 14 \times 14$} ($392$) & نیمهٔ دوم کانال‌ها جدا می‌شود \\
+    \hline
+    مقیاس ۲ (بخش ۱) & \lr{$3 \times$ Checkerboard Coupling + FlowBN} & $2 \times 14 \times 14$ & --- & روی $2$ کانال باقی‌مانده \\
+    \lr{Squeeze 2} & تغییر شکل فضایی به کانال & $8 \times 7 \times 7$ & --- & جابه‌جایی بلوک‌های $2\times 2$ ($\log|\det|=0$) \\
+    مقیاس ۲ (بخش ۲) & \lr{$3 \times$ Channel Coupling + FlowBN} & $8 \times 7 \times 7$ & \lr{$z_2: 4 \times 7 \times 7$} ($196$) & نیمهٔ دوم کانال‌ها جدا می‌شود \\
+    \hline
+    مرحلهٔ پایانی & \lr{$4 \times$ Checkerboard Coupling + FlowBN} & $4 \times 7 \times 7$ & \lr{$z_3: 4 \times 7 \times 7$} ($196$) & مجموع ابعاد: $392+196+196=784$ \\
+    \hline
+  \end{tabular}%
+  }
+\end{table}
+
+\subsubsubsection{ج) تنظیمات آموزش مدل مرجع}
+
+مدل مرجع با کمینه‌سازی \lr{BPD} آموزش داده شد. همچنین، برای محدود کردن مقادیر ضرایب مقیاس $a_s$، جملهٔ منظم‌ساز زیر به تابع زیان اضافه شد. آموزش در $10$ اپوک و با تنظیمات جدول~\ref{tab:mnist-train-cfg} انجام شده است:
+\[
+\mathcal{L} = \text{BPD} + \frac{\lambda}{D \ln 2} \sum_{k=1}^{16} \left\|a_s^{(k)}\right\|_2^2,
+\qquad
+\lambda = 5 \times 10^{-5}.
+\]
+
+\begin{table}[H]
+  \centering
+  \caption{ابرپارامترهای آموزش مرجع \lr{Real NVP} روی \lr{MNIST}.}
+  \label{tab:mnist-train-cfg}
+  \resizebox{\textwidth}{!}{%
+  \begin{tabular}{|l|l|l|l|}
+    \hline
+    \rowcolor{dgmLight}
+    \textbf{پارامتر} & \textbf{مقدار} & \textbf{پارامتر} & \textbf{مقدار} \\
+    \hline
+    تقسیم داده & $55{,}000$ آموزش / $5{,}000$ اعتبار / $10{,}000$ آزمون & اندازهٔ دسته (\lr{Batch}) & $128$ ($430$ گام در هر اپوک) \\
+    \hline
+    تعداد اپوک‌ها & $10$ اپوک ($4{,}300$ گام کل) & بهینه‌ساز & \lr{Adam} با نرخ یادگیری اوج $5 \times 10^{-4}$ \\
+    \hline
+    برنامهٔ نرخ یادگیری & \lr{Warm-up} خطی $500$ گام + کاهش \lr{Cosine} تا $2\%$ & پایداری گرادیان & برش نُرم به $10$ + رد گام نامتناهی ($0$ گام رد شده) \\
+    \hline
+    ضریب تنظیم $a_s$ & $\lambda = 5 \times 10^{-5}$ & معماری \lr{ResNet} & $2$ بلوک، $64$ کانال، \lr{\texttt{InstanceNorm(affine=False)}} \\
+    \hline
+  \end{tabular}%
+  }
+\end{table}
+
+\subsubsubsection{د) نتایج ارزیابی، تولید تصویر و درونیابی نهان}
+
+مدل مرجع در طول $10$ اپوک و بدون رد شدن هیچ گام آموزشی (\lr{Skipped steps = 0}) آموزش داده شد. زمان کل آموزش $1190.9$ ثانیه بود. بهترین \lr{checkpoint} در اپوک $10$ و با مقدار \textbf{\lr{Validation BPD} برابر با $1.5353$~\lr{bits/dim}} به‌دست آمد. پس از بارگذاری این checkpoint، مدل روی مجموعهٔ آزمون شامل $10{,}000$ تصویر ارزیابی شد. نتیجهٔ نهایی به‌صورت زیر است:
+\[
+\boxed{\mathrm{Test~BPD} = 1.5345~\mathrm{bits/dim}}.
+\]
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.86\textwidth]{images/q1/mnist_bpd_curves.png}
+  \caption{منحنی \lr{BPD} آموزش و اعتبارسنجی در طول $10$ اپوک و نمایش بهترین \lr{checkpoint} در اپوک $10$ همراه با خط افقی \lr{Test BPD} برابر $1.5345$.}
+  \label{fig:mnist-bpd}
+\end{figure}
+
+با توجه به شکل~\ref{fig:mnist-bpd}، چند نکته دربارهٔ روند آموزش قابل مشاهده است:
+\begin{enumerate}
+  \item بیشترین کاهش \lr{BPD} در $3$ اپوک اول اتفاق افتاده است. در این بازه، \lr{Train BPD} از $4.7609$ به $1.8610$ و \lr{Val BPD} از $2.9795$ به $1.7620$ رسیده‌اند. از اپوک $6$ به بعد، مقدار کاهش کمتر شده و هر دو منحنی به حدود $1.535$ نزدیک شده‌اند.
+  \item در اپوک‌های $1$ تا $4$، مقدار \lr{Validation BPD} از \lr{Train BPD} کمتر است. دلیل آن این است که \lr{Train BPD} میانگین مقادیر محاسبه‌شده روی تمام دسته‌های همان اپوک است و گام‌های ابتدایی \lr{Warm-up} را نیز شامل می‌شود. در مقابل، \lr{Val BPD} در پایان هر اپوک و با وزن‌های به‌روزشدهٔ مدل محاسبه می‌شود. از اپوک $5$ تا $10$، دو منحنی به یکدیگر نزدیک شده‌اند ($1.5330$ برای آموزش در برابر $1.5353$ برای اعتبارسنجی). این اختلاف کم نشان می‌دهد که در این اجرا نشانهٔ مشخصی از بیش‌برازش (\lr{Overfitting}) دیده نمی‌شود.
+\end{enumerate}
+
+شکل~\ref{fig:mnist-temps} نمونه‌های تولیدشده در شبکهٔ $8\times 8$، شامل $64$ تصویر، را برای دماهای $T \in \{0.6, 0.8, 1.0\}$ نشان می‌دهد. در شکل~\ref{fig:mnist-interp} نیز درونیابی خطی در فضای نهفته بین دو جفت تصویر آزمون ($3 \to 8$ و $4 \to 9$) نمایش داده شده است. برای این کار، ابتدا تصاویر به فضای نهفته نگاشت شده‌اند و سپس نقاط بین کدهای نهفته به‌صورت خطی درونیابی و با تبدیل معکوس به تصویر تبدیل شده‌اند.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.98\textwidth]{images/q1/mnist_samples_temp.png}
+  \caption{$64$ تصویر تولیدشده ($8\times 8$) توسط مدل \lr{Real NVP} آموزش‌دیده روی \lr{MNIST} در سه دمای $T=0.6$ (چپ)، $T=0.8$ (وسط) و $T=1.0$ (راست).}
+  \label{fig:mnist-temps}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.98\textwidth]{images/q1/mnist_interpolation.png}
+  \caption{درونیابی خطی در فضای نهفتهٔ دقیق $z(\alpha) = (1-\alpha)f_\theta(x_A) + \alpha f_\theta(x_B)$ و رمزگشایی با $f_\theta^{-1}$ بین جفت ارقام آزمون $3 \to 8$ (ردیف بالا) و $4 \to 9$ (ردیف پایین).}
+  \label{fig:mnist-interp}
+\end{figure}
+
+در شکل~\ref{fig:mnist-interp}، تصاویر میانی در هر دو مسیر $3 \to 8$ و $4 \to 9$ همچنان شبیه رقم‌های قابل تشخیص هستند. همچنین، تغییر شکل تصاویر در طول درونیابی به‌تدریج اتفاق می‌افتد و فقط ترکیب یا محو شدن دو تصویر نیست. در ردیف بالا، شکاف‌های سمت چپ رقم $3$ در بازهٔ $\alpha=0.4$ تا $\alpha=0.7$ به‌تدریج بسته می‌شوند و شکل رقم $8$ را ایجاد می‌کنند. در ردیف پایین نیز بخش بالایی رقم $4$ در حدود $\alpha=0.5$ به‌آرامی به حلقهٔ رقم $9$ تبدیل می‌شود.
+
+\subsubsubsection{ه) بررسی اثر دما و آزمایش حذفی نرخ یادگیری}
+
+\paragraph{۱) اثر دما ($T$) و دلیل تفاوت نمونه‌ها برای $T < 1$:}
+همان‌طور که در شکل~\ref{fig:mnist-temps} دیده می‌شود، با کاهش دما از $T=1.0$ به $T=0.8$ و $T=0.6$، خطوط ارقام معمولاً پررنگ‌تر و واضح‌تر می‌شوند و نویز لبه‌ها یا شکل‌های مبهم کمتر دیده می‌شود. در مقابل، تنوع سبک نوشتاری کاهش می‌یابد و نمونه‌ها بیشتر به شکل‌های متداول ارقام نزدیک می‌شوند.
+
+با این حال، نمونه‌هایی که برای $T < 1$ تولید می‌شوند، دیگر نمونه‌هایی از توزیع یادگرفته‌شدهٔ اصلی $p_\theta(x)$ نیستند. دلیل این موضوع آن است که در زمان آموزش، مدل با توزیع پیشین
+$p_Z(z) = \mathcal{N}(\mathbf{0}, \mathbf{I}_D)$
+آموزش دیده است. بنابراین، برای نمونه‌گیری از توزیع مدل باید از $T=1$ استفاده کنیم. وقتی $T < 1$ باشد، توزیع پیشین به
+$q_T(z) = \mathcal{N}(\mathbf{0}, T^2\mathbf{I}_D)$
+تغییر می‌کند. در نتیجه، توزیع نمونه‌های تولیدشده نیز تغییر خواهد کرد.
+
+این تفاوت را می‌توان از دو جنبه توضیح داد:
+\begin{itemize}
+  \item \textbf{تغییر توزیع پایه:} در فضای $D = 784$ بعدی، نمونه‌های یک توزیع نرمال استاندارد معمولاً در فاصله‌ای نزدیک به $\sqrt{D}=28$ از مبدأ قرار می‌گیرند. ضرب نمونه‌ها در $T<1$ آن‌ها را به نواحی نزدیک‌تر به مبدأ منتقل می‌کند. در نتیجه، مدل به‌جای استفاده از همان توزیع پیشین زمان آموزش، از توزیعی با واریانس کمتر نمونه‌گیری می‌کند.
+  \item \textbf{وابستگی چگالی به ژاکوبین:} چگالی جدید در فضای داده برابر
+  $\tilde{p}_T(x) = q_T(f_\theta(x))|\det J_{f_\theta}(x)|$ است.
+  این توزیع لزوماً با $p_\theta(x)^{1/T^2}$ برابر نیست؛ زیرا جملهٔ ژاکوبین $|\det J_{f_\theta}(x)|$ نیز به $x$ وابسته است و با تغییر دما به توان $1/T^2$ نمی‌رسد.
+\end{itemize}
+
+\paragraph{۲) آزمایش حذفی سه‌اپوکی: تغییر نرخ یادگیری اوج به $2 \times 10^{-3}$ در مقایسه با مقدار مرجع $5 \times 10^{-4}$:}
+در این آزمایش، نرخ یادگیری اوج از مقدار مرجع $5\times10^{-4}$ به $2\times10^{-3}$ تغییر داده شد. سایر تنظیمات، از جمله برنامهٔ نرخ یادگیری شامل $500$ گام \lr{Warm-up} خطی و سپس کاهش کسینوسی تا $2\%$ نرخ اوج، معماری با $2$ بلوک \lr{ResNet}، برش گرادیان به $10$ و تنظیم‌گر $\lambda = 5 \times 10^{-5}$ ثابت نگه داشته شدند. هر دو اجرا به مدت $3$ اپوک، معادل $1{,}290$ گام، انجام شدند. نتایج در جدول~\ref{tab:mnist-ablation} و شکل~\ref{fig:mnist-ablation} آمده است.
+
+\begin{table}[H]
+  \centering
+  \caption{نتایج آزمایش حذفی $3$ اپوکی برای مقایسهٔ نرخ یادگیری اوج $2\times 10^{-3}$ در برابر مدل مرجع $5\times 10^{-4}$.}
+  \label{tab:mnist-ablation}
+  \resizebox{\textwidth}{!}{%
+  \begin{tabular}{|c|c|c|c|c|}
+    \hline
+    \rowcolor{dgmLight}
+    \textbf{اپوک} & \textbf{مرجع ($5\times 10^{-4}$) \lr{Train BPD}} & \textbf{مرجع ($5\times 10^{-4}$) \lr{Val BPD}} & \textbf{حذفی ($2\times 10^{-3}$) \lr{Train BPD}} & \textbf{حذفی ($2\times 10^{-3}$) \lr{Val BPD}} \\
+    \hline
+    $1$ & $4.7588$ & $3.0123$ & $3.7218$ & $2.1247$ \\
+    $2$ & $2.3899$ & $2.0189$ & $1.7647$ & $1.6465$ \\
+    $3$ & $1.9109$ & $\mathbf{1.8661}$ & $1.5816$ & $\mathbf{1.5560}$ \\
+    \hline
+  \end{tabular}%
+  }
+\end{table}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.98\textwidth]{images/q1/mnist_ablation_lr.png}
+  \caption{مقایسهٔ \lr{Validation BPD} در آزمایش حذفی $3$ اپوکی (چپ) و تغییرات \lr{Training BPD} در طول آموزش (راست) برای نرخ یادگیری اوج $2\times 10^{-3}$ و $5\times 10^{-4}$.}
+  \label{fig:mnist-ablation}
+\end{figure}
+
+طبق جدول~\ref{tab:mnist-ablation} و شکل~\ref{fig:mnist-ablation}، مدل با نرخ یادگیری اوج $2\times10^{-3}$ پس از $3$ اپوک به \lr{Validation BPD} برابر با $\mathbf{1.5560}$ رسید. این مقدار نسبت به نتیجهٔ مدل مرجع در همان تعداد اپوک ($1.8661$) به‌اندازهٔ $0.3101$~\lr{bits/dim} کمتر است و به نتیجهٔ مدل مرجع پس از $10$ اپوک ($1.5353$) نزدیک است.
+
+به نظر می‌رسد افزایش نرخ یادگیری در این آزمایش به مدل کمک کرده است که در تعداد اپوک کمتری به مقدار \lr{BPD} پایین‌تری برسد. دو نکته در این نتیجه قابل توجه است:
+\begin{enumerate}
+  \item در اجرای سه‌اپوکی، مجموعاً $1{,}290$ گام آموزش انجام می‌شود و $500$ گام اول به \lr{Warm-up} اختصاص دارد. بنابراین، نزدیک به $39\%$ کل گام‌ها با نرخ یادگیری کمتر از مقدار اوج اجرا می‌شوند. در این مدت، نرخ یادگیری مرجع $5\times10^{-4}$ ممکن است برای تغییر سریع وزن‌ها از حالت اولیهٔ همانی ($a_s = a_t = b_t = 0$) کافی نباشد. در نتیجه، مدل مرجع در این بازهٔ کوتاه فرصت کمتری برای یادگیری دارد.
+  \item در اجرای دوم، نرخ یادگیری اوج چهار برابر شد. با وجود این افزایش، ترکیب \lr{Warm-up} خطی $500$-گامی، شروع از تبدیل همانی، محدود کردن خروجی $s$ با تابع $\tanh$، تنظیم‌گر $\lambda=5\times10^{-5}$ و برش گرادیان به $10.0$ از نوسان شدید یا واگرایی آموزش جلوگیری کرد. در این اجرا نیز هیچ گامی به‌دلیل نامتناهی بودن مقادیر رد نشد (\lr{Skipped steps = 0}). بنابراین، مدل توانست در همین تعداد گام، سریع‌تر به مقدار پایین‌تری از زیان برسد.
+\end{enumerate}
