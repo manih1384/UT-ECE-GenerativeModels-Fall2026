@@ -1042,3 +1042,239 @@ W_1(p_{\text{data}},p_g)
 اما استفادهٔ موفق از این معیار همچنان به
 طراحی مناسب شبکه‌ها، اعمال صحیح محدودیت
 \lr{Lipschitz} و بهینه‌سازی مناسب وابسته است.
+
+
+\subsection{بخش دوم: تمرین پیاده‌سازی \texorpdfstring{\lr{GAN}}{GAN}}
+
+در این بخش، مدل‌های \lr{GAN} استاندارد (با دو تابع زیان \lr{Non-Saturating} و \lr{Saturating}) و \lr{WGAN-GP} روی مجموعه‌دادهٔ \lr{Fashion-MNIST} پیاده‌سازی و با یکدیگر مقایسه می‌شوند. تصاویر خاکستری با اندازهٔ اصلی $28\times 28$ حفظ شده و مقدار پیکسل‌ها به بازهٔ $[-1, 1]$ نگاشت شده است تا با خروجی \lr{Tanh} شبکهٔ \lr{Generator} هم‌خوانی داشته باشد.
+
+
+
+
+
+
+
+
+
+\begin{table}[H]
+  \centering
+  \caption{مشخصات معماری و ابرپارامترهای مشترک آزمایش‌های بخش دوم روی \lr{Fashion-MNIST}.}
+  \label{tab:q2-config}
+  \resizebox{\textwidth}{!}{%
+  \begin{tabular}{|l|l|l|l|}
+    \hline
+    \rowcolor{dgmLight}
+    \textbf{بخش / مدل} & \textbf{معماری / پیکربندی} & \textbf{پارامترها} & \textbf{تنظیمات آموزش / بهینه‌ساز} \\
+    \hline
+    داده و ورودی & \lr{Fashion-MNIST}، $60{,}000$ تصویر $28\times 28$ در بازهٔ $[-1,1]$ & --- & \lr{Batch Size} برابر $128$ ($469$ دسته/اپوک)، $5$ اپوک \\
+    \hline
+    \lr{Generator} & $100 \to 256 \to 512 \to 1024 \to 784$ (\lr{ReLU} + \lr{Tanh}) & $1{,}486{,}352$ & ورودی نویز $\mathcal{N}(\mathbf{0}, \mathbf{I})$ با بُعد $100$، خروجی $(1, 28, 28)$ \\
+    \hline
+    \lr{Discriminator / Critic} & $784 \to 512 \to 256 \to 1$ (\lr{LeakyReLU(0.2)}) & $533{,}505$ & خروجی بدون تابع فعال‌سازی (امتیاز یا \lr{Logit} خام) \\
+    \hline
+    \lr{GAN} استاندارد & \lr{Non-Saturating} و \lr{Saturating} با \lr{BCEWithLogitsLoss} & $2{,}019{,}857$ & \lr{Adam} با $\mathrm{lr}=2\times 10^{-4}$ و $\beta=(0.5, 0.999)$ \\
+    \hline
+    \lr{WGAN-GP} & \lr{Critic} بدون \lr{Sigmoid} + \lr{Gradient Penalty} ($\lambda=10$) & $2{,}019{,}857$ & \lr{Adam} با $\mathrm{lr}=10^{-4}$، $\beta=(0.0, 0.9)$ و $n_{\text{critic}}=3$ \\
+    \hline
+  \end{tabular}%
+  }
+\end{table}
+
+\subsubsection{زیربخش اول: پیاده‌سازی \texorpdfstring{\lr{GAN}}{GAN} استاندارد}
+
+در این آزمایش، \lr{GAN} استاندارد با تابع زیان \lr{Non-Saturating} آموزش داده شده است. شبکهٔ \lr{Discriminator} مقدار خام (\lr{logit}) را به‌عنوان خروجی تولید می‌کند و در محاسبهٔ زیان از تابع \lr{\texttt{BCEWithLogitsLoss}} استفاده شده است. هنگام گزارش احتمال‌های میانگین روی داده‌های واقعی و تولیدشده نیز خروجی \lr{logit} از تابع \lr{sigmoid} عبور داده می‌شود.
+
+در هر گام آموزش:
+\begin{itemize}
+  \item ابتدا برای به‌روزرسانی \lr{Discriminator}، تصاویر تولیدشده با \lr{\texttt{detach()}} از گراف محاسباتی جدا می‌شوند تا گرادیانی به \lr{Generator} منتقل نشود و زیان $\mathcal{L}_D = \mathrm{BCE}(f(x), 1) + \mathrm{BCE}(f(G(z)), 0)$ کمینه گردد.
+  \item سپس در به‌روزرسانی \lr{Generator}، یک دستهٔ تازه از نویز تولید شده و تابع زیان \lr{Non-Saturating} یعنی $L_{\text{non-sat}} = \mathrm{BCE}(f(G(z)), 1) = -\mathbb{E}[\log D(G(z))]$ کمینه می‌شود تا \lr{Discriminator} تصاویر تولیدشده را واقعی تشخیص دهد.
+\end{itemize}
+
+مقادیر میانگین زیان‌ها، احتمال‌های خروجی \lr{Discriminator} و نُرم گرادیان \lr{Generator} در طول $5$ اپوک در جدول~\ref{tab:q2-nonsat} و منحنی‌های گام‌به‌گام آن‌ها در شکل~\ref{fig:q2-nonsat-curves} گزارش شده‌اند. همچنین، خروجی شبکه روی بردارهای نویز ثابت در پایان هر اپوک در شکل~\ref{fig:q2-nonsat-grids} آمده است.
+
+\begin{table}[H]
+  \centering
+  \caption{نتایج کمی هر اپوک برای \lr{GAN} استاندارد با تابع زیان \lr{Non-Saturating}.}
+  \label{tab:q2-nonsat}
+  \begin{tabular}{|c|c|c|c|c|c|}
+    \hline
+    \rowcolor{dgmLight}
+    \textbf{اپوک} & \textbf{\lr{D Loss}} & \textbf{\lr{G Loss}} & \textbf{میانگین \lr{D(real)}} & \textbf{میانگین \lr{D(fake)}} & \textbf{میانگین $\|\nabla_\theta L_G\|_2$} \\
+    \hline
+    $1$ & $0.6580$ & $2.1797$ & $0.8746$ & $0.3534$ & $4.0156$ \\
+    $2$ & $0.6344$ & $3.3136$ & $0.8347$ & $0.2236$ & $7.3588$ \\
+    $3$ & $0.5555$ & $3.1768$ & $0.8444$ & $0.1846$ & $6.7694$ \\
+    $4$ & $0.6050$ & $3.2589$ & $0.8190$ & $0.2047$ & $7.7185$ \\
+    $5$ & $0.6901$ & $2.6970$ & $0.7799$ & $0.2285$ & $6.9211$ \\
+    \hline
+  \end{tabular}
+\end{table}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.98\textwidth]{images/q2/gan_nonsat_curves.png}
+  \caption{روند تغییرات زیان \lr{Discriminator} و \lr{Generator} (چپ) و میانگین احتمال خروجی \lr{Discriminator} روی نمونه‌های واقعی و تولیدشده (راست) در \lr{GAN} استاندارد با زیان \lr{Non-Saturating}.}
+  \label{fig:q2-nonsat-curves}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.98\textwidth]{images/q2/gan_nonsat_grids.png}
+  \caption{تصاویر تولیدشده با بردارهای نویز ثابت در پایان اپوک‌های $1$ تا $5$ برای \lr{GAN} استاندارد با تابع زیان \mbox{\lr{Non-Saturating}}.}
+  \label{fig:q2-nonsat-grids}
+\end{figure}
+
+همان‌طور که در شکل~\ref{fig:q2-nonsat-curves} دیده می‌شود، در اپوک اول \lr{Discriminator} به‌سرعت نمونه‌های واقعی و جعلی را از هم جدا می‌کند ($\mathrm{D(real)}=0.8746$ و $\mathrm{D(fake)}=0.3534$). از اپوک $3$ تا $5$، با بهبود کیفیت نمونه‌های \lr{Generator}، احتمال $\mathrm{D(real)}$ از $0.8444$ به $0.7799$ کاهش یافته و احتمال $\mathrm{D(fake)}$ از $0.1846$ به $0.2285$ افزایش می‌یابد که نشان‌دهندهٔ رقابت فعال میان دو شبکه است. در شکل~\ref{fig:q2-nonsat-grids} نیز مشخص است که پس از ابرهای نویزی در اپوک $1$ و $2$، از اپوک $3$ به بعد شکل‌های متمایز پوشاک مانند کفش، پیراهن و پالتو با تنوع مناسب شکل می‌گیرند.
+
+\subsubsection{زیربخش دوم: مقایسهٔ \texorpdfstring{\lr{Saturating}}{Saturating} و \texorpdfstring{\lr{Non-Saturating Generator Loss}}{Non-Saturating Generator Loss}}
+
+در این بخش، آزمایش قبل دقیقاً با همان معماری، بذر اولیه و بردارهای نویز ثابت تکرار شد و تنها تابع زیان \lr{Generator} به فرم \lr{Saturating} یعنی کمینه‌سازی $L_{\text{sat}} = \mathbb{E}[\log(1 - D(G(z)))]$ تغییر یافت. برای پایداری عددی هنگام محاسبه روی \lr{logit} خام $f(G(z))$، از رابطهٔ $\log(1 - \sigma(u)) = \log\sigma(-u)$، یعنی تابع \lr{\texttt{F.logsigmoid(-gen\_logits)}}، استفاده شده است. مقادیر کمی دو اجرا در جدول~\ref{tab:q2-sat-vs-nonsat} و نمودارهای مقایسه‌ای آن‌ها در شکل~\ref{fig:q2-sat-vs-nonsat-curves} آمده است. همچنین، روند تکامل نمونه‌های \lr{Saturating} روی نویزهای ثابت در شکل~\ref{fig:q2-sat-grids} نشان داده شده است.
+
+\begin{table}[H]
+  \centering
+  \caption{مقایسهٔ کمی میان \lr{GAN} استاندارد با زیان \lr{Non-Saturating} و \lr{Saturating} در $5$ اپوک.}
+  \label{tab:q2-sat-vs-nonsat}
+  \resizebox{\textwidth}{!}{%
+  \begin{tabular}{|c|c|c|c|c|c|c|}
+    \hline
+    \rowcolor{dgmLight}
+    \textbf{اپوک} & \textbf{\lr{Non-Sat D(real)/D(fake)}} & \textbf{\lr{Sat D(real)/D(fake)}} & \textbf{\lr{Non-Sat G Loss}} & \textbf{\lr{Sat G Loss}} & \textbf{\lr{Non-Sat $\|\nabla_\theta L_G\|_2$}} & \textbf{\lr{Sat $\|\nabla_\theta L_G\|_2$}} \\
+    \hline
+    $1$ & $0.8746 / 0.3534$ & $0.9108 / 0.2720$ & $2.1797$ & $-0.2241$ & $4.0156$ & $0.5305$ \\
+    $2$ & $0.8347 / 0.2236$ & $0.8764 / 0.1758$ & $3.3136$ & $-0.0479$ & $7.3588$ & $0.4637$ \\
+    $3$ & $0.8444 / 0.1846$ & $0.8614 / 0.1805$ & $3.1768$ & $-0.0478$ & $6.7694$ & $0.4442$ \\
+    $4$ & $0.8190 / 0.2047$ & $0.8589 / 0.1800$ & $3.2589$ & $-0.0490$ & $7.7185$ & $0.4322$ \\
+    $5$ & $0.7799 / 0.2285$ & $0.8096 / 0.2142$ & $2.6970$ & $-0.1115$ & $6.9211$ & $0.6750$ \\
+    \hline
+  \end{tabular}%
+  }
+\end{table}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.98\textwidth]{images/q2/gan_sat_vs_nonsat_curves.png}
+  \caption{مقایسهٔ زیان‌ها (چپ)، احتمال‌های خروجی \lr{Discriminator} (وسط) و نُرم گرادیان \lr{Generator} در مقیاس لگاریتمی (راست) بین دو حالت \lr{Non-Saturating} و \lr{Saturating}.}
+  \label{fig:q2-sat-vs-nonsat-curves}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.98\textwidth]{images/q2/gan_sat_grids.png}
+  \caption{تصاویر تولیدشده با بردارهای نویز ثابت در پایان اپوک‌های $1$ تا $5$ برای \lr{GAN} استاندارد با تابع زیان \lr{Saturating}.}
+  \label{fig:q2-sat-grids}
+\end{figure}
+
+در بررسی حالتی که \lr{Discriminator} با اطمینان زیادی نمونه‌های تولیدشده را رد می‌کند (یعنی $D(G(z))$ کوچک است)، مشاهدات زیر کاملاً با تحلیل نظری زیربخش دوم بخش تئوری هم‌خوانی دارد:
+\begin{itemize}
+  \item \textbf{ارتباط با ضرایب گرادیان در $D=0.01$ و $D=0.5$:} از بخش تئوری می‌دانیم که ضریب گرادیان زیان \lr{Saturating} برابر $C_{\text{sat}} = D(G_\theta(z))$ و ضریب زیان \lr{Non-Saturating} برابر $C_{\text{non-sat}} = 1 - D(G_\theta(z))$ است. زمانی که $D=0.5$ باشد هر دو تابع زیان ضریب برابر $0.5$ دارند، اما وقتی $D=0.01$ شود، ضریب \lr{Non-Saturating} برابر $0.99$ و ضریب \lr{Saturating} برابر $0.01$ است ($99$ برابر کوچک‌تر).
+  \item \textbf{کاهش شدید نُرم گرادیان در عمل:} در اجرای \lr{Saturating}، به‌دلیل گرادیان ضعیف اولیه، \lr{Discriminator} سریع‌تر بر \lr{Generator} غلبه می‌کند؛ به‌طوری‌که در $14.3\%$ دسته‌های آموزشی میانگین $\mathrm{D(fake)}$ به زیر $0.05$ سقوط کرده و تا کمینهٔ $1.78\times 10^{-5}$ پایین رفته است (در حالی که این نسبت در \lr{Non-Saturating} تنها $2.9\%$ بود). در دسته‌هایی که $\mathrm{D(fake)} < 0.15$ بوده است، میانگین نُرم گرادیان $\left\|\nabla_\theta L_G\right\|_2$ در مدل \lr{Saturating} برابر $\mathbf{0.4668}$ و در مدل \lr{Non-Saturating} برابر $\mathbf{6.8668}$ ثبت شده است (حدود $14.7$ برابر ضعیف‌تر).
+  \item \textbf{تأثیر بر تصاویر تولیدشده:} همان‌طور که در شکل~\ref{fig:q2-sat-grids} دیده می‌شود، در اپوک‌های $1$ تا $4$ مدل \lr{Saturating} تقریباً از توده‌های روشن یکسان خارج نمی‌شود و تنها در اپوک $5$ برخی طرح‌های کلی با نویز پس‌زمینهٔ زیاد و تنوع کمتر ظاهر می‌شوند. علت اینکه مدل با وجود ضریب کوچک گرادیان به‌طور کامل متوقف نشده نیز این است که بهینه‌ساز \lr{Adam} با تقسیم گرادیان بر جذر میانگین متحرک مجذور آن، مقیاس گرادیان‌های کوچک متوالی را تا حدی جبران می‌کند؛ با این حال سیگنال گرادیانی در مقایسه با \lr{Non-Saturating} بسیار ضعیف‌تر و پرنویزتر است.
+\end{itemize}
+
+\subsubsection{زیربخش سوم: پیاده‌سازی \texorpdfstring{\lr{WGAN-GP}}{WGAN-GP}}
+
+در این بخش، مطابق مقالهٔ \lr{WGAN-GP} \cite{Gulrajani2017WGANGP}، شبکهٔ \lr{Discriminator} با یک \lr{Critic} جایگزین شده است که خروجی آن یک امتیاز حقیقی و بدون کران است و از \lr{Sigmoid} و \lr{BCE} استفاده نمی‌شود. همچنین بهینه‌ساز هر دو شبکه روی \lr{Adam} با نرخ یادگیری $10^{-4}$ و $\beta=(0.0, 0.9)$ تنظیم شده است.
+
+در هر تکرار حلقهٔ آموزش، به‌ازای هر $1$ بار به‌روزرسانی \lr{Generator}، شبکهٔ \lr{Critic} به تعداد $n_{\text{critic}} = 3$ بار (روی دسته‌های واقعی و تولیدشدهٔ تازه، معادل $469$ به‌روزرسانی \lr{Generator} در هر اپوک و هم‌تراز با مدل‌های \lr{GAN} استاندارد) به‌روزرسانی می‌شود. تابع زیان \lr{Critic} شامل تفاضل امتیازهای تولیدشده و واقعی به همراه جریمهٔ گرادیان (\lr{Gradient Penalty}) روی نقاط درونیابی‌شدهٔ $\hat{x} = \epsilon x + (1-\epsilon)G(z)$ با $\epsilon \sim U(0,1)$ و ضریب $\lambda = 10$ است:
+\[
+\mathcal{L}_C
+=
+\mathbb{E}_{z}\bigl[C(G(z))\bigr]
+-
+\mathbb{E}_{x}\bigl[C(x)\bigr]
++
+\lambda\,\mathbb{E}_{\hat{x}}\!\left[\left(\|\nabla_{\hat{x}} C(\hat{x})\|_2 - 1\right)^2\right],
+\qquad
+\mathcal{L}_G = -\mathbb{E}_{z}\bigl[C(G(z))\bigr].
+\]
+این جریمه در عمل کمک می‌کند نُرم گرادیان \lr{Critic} در امتداد خط‌های متصل‌کنندهٔ داده‌های واقعی و جعلی نزدیک به $1$ بماند تا شرط \lr{1-Lipschitz} به‌صورت تقریبی حفظ شود؛ البته از آنجا که این قید فقط روی نمونه‌های درونیابی‌شده اعمال می‌شود، یک راهکار عملی برای منظم‌سازی (\lr{Regularization}) است و برقراری شرط \lr{1-Lipschitz} را در کل فضا به‌طور قطعی تضمین نمی‌کند.
+
+نتایج کمی \lr{WGAN-GP} در جدول~\ref{tab:q2-wgangp}، منحنی‌های آموزشی در شکل~\ref{fig:q2-wgangp-curves} و نمونه‌های تولیدشده روی نویز ثابت در شکل~\ref{fig:q2-wgangp-grids} گزارش شده‌اند.
+
+\begin{table}[H]
+  \centering
+  \caption{نتایج کمی هر اپوک برای مدل \lr{WGAN-GP} ($n_{\text{critic}}=3$، $\lambda=10$).}
+  \label{tab:q2-wgangp}
+  \resizebox{\textwidth}{!}{%
+  \begin{tabular}{|c|c|c|c|c|}
+    \hline
+    \rowcolor{dgmLight}
+    \textbf{اپوک} & \textbf{\lr{Critic Loss}} & \textbf{\lr{G Loss}} & \textbf{\lr{Gradient Penalty}} & \textbf{\lr{Critic Gap} ($\mathbb{E}[C_{\text{real}}] - \mathbb{E}[C_{\text{fake}}]$)} \\
+    \hline
+    $1$ & $-7.8689$ & $-0.2510$ & $0.1510$ & $9.3793$ \\
+    $2$ & $-7.8089$ & $7.1723$ & $0.1256$ & $9.0654$ \\
+    $3$ & $-4.6335$ & $1.3733$ & $0.0512$ & $5.1459$ \\
+    $4$ & $-3.8606$ & $1.6727$ & $0.0388$ & $4.2489$ \\
+    $5$ & $-3.0382$ & $0.2087$ & $0.0282$ & $3.3205$ \\
+    \hline
+  \end{tabular}%
+  }
+\end{table}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.98\textwidth]{images/q2/wgangp_curves.png}
+  \caption{منحنی‌های آموزش \lr{WGAN-GP}: زیان \lr{Critic} و \lr{Generator} (چپ)، مقدار \lr{Gradient Penalty} (وسط) و روند \lr{Critic Gap} به‌عنوان تقریب فاصلهٔ \lr{Wasserstein-1} (راست).}
+  \label{fig:q2-wgangp-curves}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.98\textwidth]{images/q2/wgangp_grids.png}
+  \caption{تصاویر تولیدشده با بردارهای نویز ثابت در پایان اپوک‌های $1$ تا $5$ برای مدل \lr{WGAN-GP}.}
+  \label{fig:q2-wgangp-grids}
+\end{figure}
+
+بر اساس شکل~\ref{fig:q2-wgangp-curves} و جدول~\ref{tab:q2-wgangp}، مقدار \lr{Gradient Penalty} به‌سرعت از $0.1510$ در اپوک اول به $0.0282$ در اپوک پنجم کاهش می‌یابد که نشان می‌دهد \lr{Critic} قید گرادیان واحد را به‌خوبی فرا گرفته است. پس از یک افزایش اولیه در گام‌های ابتدایی، مقدار \lr{Critic Gap} به‌صورت پیوسته از $9.3793$ به $3.3205$ کاهش پیدا می‌کند که هم‌زمان با آن، کیفیت و وضوح پوشاک در شکل~\ref{fig:q2-wgangp-grids} از همان اپوک نخست شکل گرفته و تا اپوک $5$ پیوسته تمیزتر می‌شود.
+
+\subsubsection{زیربخش چهارم: مقایسهٔ روش‌ها}
+
+برای مقایسهٔ مستقیم، خلاصهٔ عملکرد اپوک پنجم هر سه اجرا در جدول~\ref{tab:q2-compare} و نمونه‌های تولیدشده در اپوک $1$ و اپوک $5$ روی بردارهای نویز ثابت در شکل~\ref{fig:q2-compare} در کنار هم قرار گرفته‌اند.
+
+\begin{table}[H]
+  \centering
+  \caption{مقایسهٔ نهایی هر سه روش در پایان اپوک $5$ روی \lr{Fashion-MNIST}.}
+  \label{tab:q2-compare}
+  \resizebox{\textwidth}{!}{%
+  \begin{tabular}{|l|c|c|c|l|}
+    \hline
+    \rowcolor{dgmLight}
+    \textbf{روش} & \textbf{زمان اجرا (ثانیه)} & \textbf{سیگنال / شکاف پایان اپوک $5$} & \textbf{نُرم گرادیان \lr{G} (اپوک $5$)} & \textbf{مشاهدهٔ کیفی تصاویر در اپوک $5$} \\
+    \hline
+    \lr{GAN} استاندارد (\lr{Non-Sat}) & $12.8$ & $\mathrm{D(real)}=0.7799,\ \mathrm{D(fake)}=0.2285$ & $6.9211$ & ساختارهای قابل تشخیص با تنوع مناسب و پس‌زمینهٔ کمی نویزی \\
+    \hline
+    \lr{GAN} استاندارد (\lr{Saturating}) & $13.2$ & $\mathrm{D(real)}=0.8096,\ \mathrm{D(fake)}=0.2142$ & $0.6750$ & همگرایی کندتر در اپوک‌های $1$ تا $4$، نویز بیشتر و تنوع کمتر \\
+    \hline
+    \lr{WGAN-GP} ($n_{\text{critic}}=3$) & $20.9$ & $\mathrm{Gap}=3.3205,\ \mathrm{GP}=0.0282$ & --- & واضح‌ترین خطوط، پس‌زمینهٔ تمیز و تنوع بالا از اپوک $1$ به بعد \\
+    \hline
+  \end{tabular}%
+  }
+\end{table}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.98\textwidth]{images/q2/gan_methods_comparison.png}
+  \caption{مقایسهٔ مستقیم خروجی‌های تولیدشده روی بردارهای نویز ثابت در پایان اپوک $1$ (ردیف بالا) و اپوک $5$ (ردیف پایین) برای هر سه روش.}
+  \label{fig:q2-compare}
+\end{figure}
+
+
+
+در ادامه به پرسش‌های مقایسه‌ای زیربخش چهارم پاسخ داده می‌شود:
+\begin{enumerate}
+  \item \textbf{تغییر تصاویر تولیدشده در هر اجرا:} همان‌طور که در شکل~\ref{fig:q2-compare} دیده می‌شود، در \lr{GAN} استاندارد با زیان \lr{Saturating} تصاویر تا اپوک‌های میانی به‌صورت لکه‌های روشن و پرنویز باقی می‌مانند و در اپوک $5$ نیز لبه‌های دندانه و نقاط سفید در پس‌زمینه زیاد است. در \lr{Non-Saturating GAN} یادگیری زودتر آغاز شده و در اپوک $5$ کفش‌ها، پالتوها و پیراهن‌ها با تنوع بهتری شکل می‌گیرند، اما همچنان مقداری نویز در پس‌زمینه وجود دارد. در مقابل، \lr{WGAN-GP} حتی در پایان اپوک $1$ شکل واضح انواع پوشاک را تولید می‌کند و در اپوک $5$ تمیزترین تصاویر را با پس‌زمینهٔ مشکی یکدست و جزئیات قابل تشخیص ارائه می‌دهد.
+
+  \item \textbf{احتمال‌های \lr{Discriminator} و مقدار \lr{Critic Gap}:}
+  در \lr{GAN} استاندارد، خروجی \lr{Discriminator} پس از اعمال تابع \lr{Sigmoid} به احتمال واقعی یا جعلی بودن تصویر تبدیل می‌شود؛ بنابراین مقدار نزدیک به $1$ نشان‌دهندهٔ واقعی بودن و مقدار نزدیک به $0$ نشان‌دهندهٔ جعلی بودن تصویر است. در اپوک $5$، مقدار میانگین $\mathrm{D(real)}$ حدود $0.78$ تا $0.81$ و مقدار $\mathrm{D(fake)}$ حدود $0.21$ تا $0.23$ بود که نشان می‌دهد \lr{Discriminator} هنوز تصاویر واقعی و جعلی را از یکدیگر تشخیص می‌دهد. در اجرای \lr{Saturating}، در برخی از دسته‌ها مقدار $\mathrm{D(fake)}$ به کمتر از $0.05$ رسید که نشان‌دهندهٔ تشخیص بسیار مطمئن تصاویر جعلی و ضعیف‌شدن گرادیان \lr{Generator} است.
+
+  در مقابل، خروجی \lr{Critic} در \lr{WGAN-GP} احتمال نیست، بلکه یک امتیاز است؛ امتیاز بالاتر نشان‌دهندهٔ واقعی‌تر بودن تصویر از نظر \lr{Critic} نسبت به تصاویر با امتیاز پایین‌تر است. مقدار \lr{Critic Gap} نیز اختلاف میانگین امتیاز تصاویر واقعی و جعلی را نشان می‌دهد. در آزمایش ما این مقدار از $9.38$ به $3.32$ کاهش یافت که نشان‌دهندهٔ کمتر شدن فاصلهٔ دو توزیع بر اساس تخمین \lr{Critic} است.
+
+  \item \textbf{تفاوت مقدار زیان در \lr{WGAN-GP} و \lr{GAN} استاندارد:}
+  نمی‌توان مقدار خام \lr{Critic Loss} را مستقیماً با \lr{BCE Loss} مقایسه کرد؛ زیرا این دو از توابع هدف متفاوتی به دست می‌آیند. در \lr{GAN} استاندارد، زیان بر اساس احتمال‌های خروجی \lr{Discriminator} محاسبه می‌شود، اما در \lr{WGAN-GP} از اختلاف امتیاز تصاویر واقعی و جعلی به همراه جریمهٔ گرادیان استفاده می‌شود. بنابراین، بزرگ‌تر یا کوچک‌تر بودن عدد این دو زیان لزوماً به معنای بهتر یا بدتر بودن یکی از مدل‌ها نیست.
+
+  \item \textbf{هدف استفاده از \lr{WGAN-GP} و نتایج آزمایش:}
+  \lr{WGAN-GP} برای بهبود پایداری آموزش \lr{GAN} و جلوگیری از ضعیف‌شدن سیگنال گرادیان طراحی شده است. همچنین، با استفاده از \lr{Gradient Penalty} به‌جای روش \lr{Weight Clipping} در \lr{WGAN} اولیه، شرط \lr{1-Lipschitz} را بهتر اعمال می‌کند. در آزمایش ما، کاهش نسبتاً پیوستهٔ \lr{Critic Gap} و رسیدن جریمهٔ گرادیان به مقدار کوچکی مانند $0.0282$ نشانه‌هایی از روند آموزش باثبات‌تر بودند. همچنین، تصاویر تولیدشده در اپوک‌های اولیه نیز جزئیات قابل تشخیص‌تری داشتند.
+
+  \item \textbf{مزایا و محدودیت‌های \lr{WGAN-GP}:}
+  \lr{WGAN-GP} می‌تواند با فراهم کردن سیگنال گرادیانی مفیدتر، آموزش را باثبات‌تر کند؛ اما کیفیت بالای تصاویر یا برطرف‌شدن کامل مشکل \lr{Mode Collapse} را تضمین نمی‌کند. دلیل آن است که جریمهٔ گرادیان فقط روی نقاط درونیابی‌شدهٔ نمونه‌گیری‌شده اعمال می‌شود و نتیجهٔ نهایی همچنان به عواملی مانند معماری شبکه، نرخ یادگیری و تعداد مراحل آموزش وابسته است.
+\end{enumerate}

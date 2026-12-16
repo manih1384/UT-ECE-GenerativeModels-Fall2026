@@ -1,0 +1,1035 @@
+% !TeX root = ../../main.tex
+\question{Generative Adversarial Network}
+\label{sec:question2}
+
+\subsection{Part 1: Theoretical GAN Exercise}
+
+\subsubsection{Subsection 1: GAN and Its Objective Function}
+
+In a Generative Adversarial Network (GAN), two neural networks compete against each other. The Generator tries to produce samples resembling the real data, while the Discriminator attempts to distinguish real samples from generated ones. We denote the real data distribution by $p_{\text{data}}$ and the generated sample distribution by $p_\theta$. Moreover, $D(x) \in [0, 1]$ represents the Discriminator's estimated probability that a sample $x$ is real.
+
+The original GAN objective function is defined as:
+\[
+\begin{aligned}
+V(D, G)
+={}&
+\mathbb{E}_{x \sim p_{\text{data}}}
+[\log D(x)]\\
+&+
+\mathbb{E}_{x \sim p_\theta}
+[\log(1 - D(x))].
+\end{aligned}
+\]
+
+In this minimax game, the Discriminator seeks to maximize $V(D, G)$, whereas the Generator seeks to minimize it. Each of the three parts of this subsection is analyzed below.
+
+\subsubsubsection{(a) Deriving the Optimal Discriminator for a Fixed \texorpdfstring{$G$}{G}}
+
+With the Generator held fixed, the generated distribution $p_\theta$ is also fixed. To find the optimal Discriminator, we write the objective as a functional of $D$:
+\[
+\begin{aligned}
+\mathcal{L}[D]
+={}&
+\int p_{\text{data}}(x)\log D(x)\,dx\\
+&+
+\int p_\theta(x)\log(1 - D(x))\,dx.
+\end{aligned}
+\]
+
+This functional can be written in the general form
+\[
+\mathcal{L}[D]
+=
+\int g(D(x), x)\,dx,
+\]
+where the integrand is:
+\[
+g(D(x), x)
+=
+p_{\text{data}}(x)\log D(x)
++
+p_\theta(x)\log(1 - D(x)).
+\]
+
+Because $g$ does not depend on the spatial derivative $D'(x)$, the Euler--Lagrange equation simplifies to the pointwise first-variation condition:
+\[
+\frac{\delta \mathcal{L}}{\delta D}
+=
+\frac{\partial g(D(x), x)}{\partial D(x)}
+= 0.
+\]
+
+Therefore:
+\[
+\frac{p_{\text{data}}(x)}{D(x)}
+-
+\frac{p_\theta(x)}{1 - D(x)}
+= 0.
+\]
+
+Solving for $D(x)$:
+\[
+\begin{aligned}
+\frac{p_{\text{data}}(x)}{D(x)}
+&=
+\frac{p_\theta(x)}{1 - D(x)}\\
+p_{\text{data}}(x)(1 - D(x))
+&=
+p_\theta(x)D(x)\\
+p_{\text{data}}(x)
+&=
+D(x)\bigl(p_{\text{data}}(x) + p_\theta(x)\bigr).
+\end{aligned}
+\]
+
+Consequently:
+\[
+\boxed{
+D^*(x)
+=
+\frac{p_{\text{data}}(x)}
+{p_{\text{data}}(x) + p_\theta(x)}
+}.
+\]
+
+To verify that this critical point is indeed a maximum, we check the second derivative of $g$ with respect to $D(x)$:
+\[
+\frac{\partial^2 g}{\partial D(x)^2}
+=
+-\frac{p_{\text{data}}(x)}{D(x)^2}
+-
+\frac{p_\theta(x)}{(1 - D(x))^2}
+< 0.
+\]
+
+Hence, $D^*(x)$ achieves the pointwise maximum of the objective functional.
+
+Next, we compute the odds ratio of $D^*(x)$ to its complement. First:
+\[
+1 - D^*(x)
+=
+\frac{p_\theta(x)}
+{p_{\text{data}}(x) + p_\theta(x)}.
+\]
+
+Therefore:
+\[
+\boxed{
+\frac{D^*(x)}{1 - D^*(x)}
+=
+\frac{p_{\text{data}}(x)}{p_\theta(x)}
+}.
+\]
+
+This identity shows that the optimal Discriminator's output is directly governed by the density ratio of real data to generated data. Where $p_{\text{data}}(x)$ is much larger than $p_\theta(x)$, the estimated probability of $x$ being real approaches $1$; conversely, where $p_\theta(x)$ dominates, the probability approaches $0$. Thus, the Discriminator distinguishes real samples from generated ones by exploiting differences between the two probability densities.
+
+\subsubsubsection{(b) Connection Between the Optimal Objective and Jensen--Shannon Divergence}
+
+To simplify the derivation, define the mixture distribution:
+\[
+m(x)
+=
+\frac{1}{2}
+\left(
+p_{\text{data}}(x) + p_\theta(x)
+\right).
+\]
+
+By definition, the Jensen--Shannon divergence is given by:
+\[
+\operatorname{JSD}(p_{\text{data}} \| p_\theta)
+=
+\frac{1}{2}
+\operatorname{KL}(p_{\text{data}} \| m)
++
+\frac{1}{2}
+\operatorname{KL}(p_\theta \| m).
+\]
+
+Substituting $D^*(x)$ from part~(a) into the GAN objective gives:
+\[
+\begin{aligned}
+V(D^*, G)
+={}&
+\mathbb{E}_{x \sim p_{\text{data}}}
+\left[
+\log
+\frac{p_{\text{data}}(x)}
+{p_{\text{data}}(x) + p_\theta(x)}
+\right]
+\\
+&+
+\mathbb{E}_{x \sim p_\theta}
+\left[
+\log
+\frac{p_\theta(x)}
+{p_{\text{data}}(x) + p_\theta(x)}
+\right].
+\end{aligned}
+\]
+
+Using $p_{\text{data}}(x) + p_\theta(x) = 2m(x)$, we obtain:
+\[
+\begin{aligned}
+V(D^*, G)
+={}&
+\mathbb{E}_{x \sim p_{\text{data}}}
+\left[
+\log
+\frac{p_{\text{data}}(x)}
+{2m(x)}
+\right]
+\\
+&+
+\mathbb{E}_{x \sim p_\theta}
+\left[
+\log
+\frac{p_\theta(x)}
+{2m(x)}
+\right].
+\end{aligned}
+\]
+
+Applying the properties of logarithms:
+\[
+\begin{aligned}
+V(D^*, G)
+={}&
+\mathbb{E}_{x \sim p_{\text{data}}}
+\left[
+\log
+\frac{p_{\text{data}}(x)}
+{m(x)}
+\right]
++
+\mathbb{E}_{x \sim p_\theta}
+\left[
+\log
+\frac{p_\theta(x)}
+{m(x)}
+\right]
+\\
+&-
+\log 2 - \log 2.
+\end{aligned}
+\]
+
+Recognizing the two KL divergence terms:
+\[
+\mathbb{E}_{x \sim p_{\text{data}}}
+\left[
+\log
+\frac{p_{\text{data}}(x)}
+{m(x)}
+\right]
+=
+D_{\mathrm{KL}}
+\left(
+p_{\text{data}} \| m
+\right)
+\qquad\text{and}\qquad
+\mathbb{E}_{x \sim p_\theta}
+\left[
+\log
+\frac{p_\theta(x)}
+{m(x)}
+\right]
+=
+D_{\mathrm{KL}}
+\left(
+p_\theta \| m
+\right),
+\]
+we arrive at:
+\[
+\begin{aligned}
+V(D^*, G)
+={}&
+D_{\mathrm{KL}}
+\left(
+p_{\text{data}} \| m
+\right)
++
+D_{\mathrm{KL}}
+\left(
+p_\theta \| m
+\right)
+- \log 4\\
+={}&
+2 D_{\mathrm{JSD}}
+\left(
+p_{\text{data}}, p_\theta
+\right)
+- \log 4.
+\end{aligned}
+\]
+
+Therefore:
+\[
+\boxed{
+\max_D V(D, G)
+=
+2\operatorname{JSD}(p_{\text{data}} \| p_\theta)
+- \log 4
+}.
+\]
+
+Hence, once the Discriminator is optimal, the value of the GAN objective directly measures the discrepancy between the real and generated distributions via the Jensen--Shannon divergence.
+
+\subsubsubsection{(c) Optimal Generator Distribution and Discriminator Output}
+
+From the preceding result, given an optimal Discriminator, the Generator's optimization problem becomes:
+\[
+\min_G
+\left[
+2\operatorname{JSD}(p_{\text{data}} \| p_\theta)
+- \log 4
+\right].
+\]
+
+Because the Jensen--Shannon divergence is always non-negative,
+\[
+\operatorname{JSD}(p_{\text{data}} \| p_\theta) \geq 0,
+\]
+its minimum value is attained if and only if the two distributions are identical:
+\[
+\boxed{
+p_\theta = p_{\text{data}}
+}.
+\]
+
+At this optimum:
+\[
+\operatorname{JSD}(p_{\text{data}} \| p_\theta) = 0,
+\]
+and the minimax objective reaches:
+\[
+\boxed{
+\min_G \max_D V(D, G) = -\log 4
+}.
+\]
+
+Substituting $p_\theta = p_{\text{data}}$ into the formula for the optimal Discriminator yields:
+\[
+\begin{aligned}
+D^*(x)
+&=
+\frac{p_{\text{data}}(x)}
+{p_{\text{data}}(x) + p_{\text{data}}(x)}\\
+&=
+\frac{1}{2}.
+\end{aligned}
+\]
+
+Thus:
+\[
+\boxed{
+D^*(x) = \frac{1}{2}
+}.
+\]
+
+This means that at the global optimum, the Discriminator can no longer distinguish real samples from generated ones and assigns an equal probability of $\frac{1}{2}$ everywhere.
+
+However, if the Generator's model family cannot represent $p_{\text{data}}$ exactly, then no representable distribution $p_\theta$ equals $p_{\text{data}}$. Consequently, $\operatorname{JSD}(p_{\text{data}} \| p_\theta)$ remains strictly positive for every attainable distribution, and the objective cannot reach $-\log 4$. Although the model family may closely approximate $p_{\text{data}}$ and bring the objective near this lower bound, attaining $-\log 4$ exactly requires $p_{\text{data}}$ to lie within the Generator's representable family.
+
+
+\subsubsection{Subsection 2: Generator Loss Functions and Their Gradients}
+
+Having analyzed the original GAN objective, we now compare two Generator loss formulations in terms of their gradients and their impact on training dynamics.
+
+Let $a(x)$ denote the raw score (logit) output by the Discriminator for input $x$. The final probability is obtained through the sigmoid activation:
+\[
+D(x) = \sigma(a(x))
+=
+\frac{1}{1 + e^{-a(x)}}.
+\]
+
+For a generated sample $x_g = G_\theta(z)$, we have:
+\[
+D(G_\theta(z)) = \sigma(a(G_\theta(z))).
+\]
+
+The two Generator loss functions under consideration are:
+\[
+\boxed{
+\begin{aligned}
+L_{\text{sat}}
+&=
+\log\bigl(1 - D(G_\theta(z))\bigr),\\
+L_{\text{non-sat}}
+&=
+-\log D(G_\theta(z)).
+\end{aligned}
+}
+\]
+
+\subsubsubsection{(a) Computing the Gradients of Both Loss Functions via the Chain Rule}
+
+For notational convenience, define:
+\[
+a_g = a(G_\theta(z)),
+\qquad
+D(G_\theta(z)) = \sigma(a_g).
+\]
+
+For the Saturating loss, we have:
+\[
+L_{\text{sat}}
+=
+\log\bigl(1 - \sigma(a_g)\bigr).
+\]
+
+Differentiating with respect to the raw logit $a_g$:
+\[
+\begin{aligned}
+\frac{\partial L_{\text{sat}}}{\partial a_g}
+&=
+\frac{-\sigma'(a_g)}{1 - \sigma(a_g)}\\
+&=
+\frac{-\sigma(a_g)\bigl(1 - \sigma(a_g)\bigr)}
+{1 - \sigma(a_g)}\\
+&=
+-\sigma(a_g).
+\end{aligned}
+\]
+
+Since $\sigma(a_g) = D(G_\theta(z))$, this gives:
+\[
+\frac{\partial L_{\text{sat}}}{\partial a_g}
+=
+-D(G_\theta(z)).
+\]
+
+Applying the chain rule with respect to the Generator parameters $\theta$:
+\[
+\begin{aligned}
+\nabla_\theta L_{\text{sat}}
+&=
+\frac{\partial L_{\text{sat}}}{\partial a_g}
+\nabla_\theta a(G_\theta(z))\\
+&=
+-D(G_\theta(z))
+\nabla_\theta a(G_\theta(z)).
+\end{aligned}
+\]
+
+Hence:
+\[
+\boxed{
+\nabla_\theta L_{\text{sat}}
+=
+-D(G_\theta(z))
+\nabla_\theta a(G_\theta(z))
+}.
+\]
+
+Similarly, for the Non-Saturating loss:
+\[
+L_{\text{non-sat}}
+=
+-\log\bigl(\sigma(a_g)\bigr).
+\]
+
+Differentiating with respect to $a_g$:
+\[
+\begin{aligned}
+\frac{\partial L_{\text{non-sat}}}{\partial a_g}
+&=
+-\frac{\sigma'(a_g)}{\sigma(a_g)}\\
+&=
+-\frac{\sigma(a_g)\bigl(1 - \sigma(a_g)\bigr)}
+{\sigma(a_g)}\\
+&=
+-\bigl(1 - \sigma(a_g)\bigr).
+\end{aligned}
+\]
+
+Therefore:
+\[
+\frac{\partial L_{\text{non-sat}}}{\partial a_g}
+=
+-\bigl(1 - D(G_\theta(z))\bigr).
+\]
+
+Applying the chain rule:
+\[
+\begin{aligned}
+\nabla_\theta L_{\text{non-sat}}
+&=
+\frac{\partial L_{\text{non-sat}}}{\partial a_g}
+\nabla_\theta a(G_\theta(z))\\
+&=
+-\bigl(1 - D(G_\theta(z))\bigr)
+\nabla_\theta a(G_\theta(z)).
+\end{aligned}
+\]
+
+Thus:
+\[
+\boxed{
+\nabla_\theta L_{\text{non-sat}}
+=
+-\bigl(1 - D(G_\theta(z))\bigr)
+\nabla_\theta a(G_\theta(z))
+}.
+\]
+
+Both gradients share the common vector factor $\nabla_\theta a(G_\theta(z))$ and differ solely in their scalar prefactors, namely $D(G_\theta(z))$ and $1 - D(G_\theta(z))$, respectively.
+
+\subsubsubsection{(b) Comparing the Magnitudes of the Gradient Coefficients}
+
+From part~(a), the magnitudes of the scalar gradient coefficients are:
+\[
+\begin{aligned}
+C_{\text{sat}} &= D(G_\theta(z)),\\
+C_{\text{non-sat}} &= 1 - D(G_\theta(z)).
+\end{aligned}
+\]
+
+We compare these two coefficients in the two specified regimes:
+
+For the first case, when
+\[
+D(G_\theta(z)) = 0.01,
+\]
+we obtain:
+\[
+\begin{aligned}
+C_{\text{sat}} &= 0.01,\\
+C_{\text{non-sat}} &= 1 - 0.01 = 0.99.
+\end{aligned}
+\]
+
+In this regime, the Non-Saturating gradient coefficient is $0.99$ while the Saturating coefficient is only $0.01$—meaning the Non-Saturating coefficient is $99$ times (nearly two orders of magnitude) larger.
+
+For the second case, when
+\[
+D(G_\theta(z)) = 0.5,
+\]
+we obtain:
+\[
+\begin{aligned}
+C_{\text{sat}} &= 0.5,\\
+C_{\text{non-sat}} &= 1 - 0.5 = 0.5.
+\end{aligned}
+\]
+
+Here, the two coefficients are equal in magnitude.
+
+The results are summarized below:
+\[
+\begin{array}{|c|c|c|}
+\hline
+D(G_\theta(z))
+&
+C_{\text{sat}}
+&
+C_{\text{non-sat}}
+\\
+\hline
+0.01 & 0.01 & 0.99\\
+\hline
+0.5 & 0.5 & 0.5\\
+\hline
+\end{array}
+\]
+
+Consequently, whenever the Discriminator confidently rejects a generated sample (driving its output close to zero), the Non-Saturating loss provides a dramatically stronger gradient signal to the Generator.
+
+\subsubsubsection{(c) Importance of the Gradient Difference During Training}
+
+Early in GAN training, generated samples are typically of poor quality and are easily rejected by the Discriminator with high confidence, so:
+\[
+D(G_\theta(z)) \longrightarrow 0.
+\]
+
+For the Saturating loss, the gradient coefficient is $D(G_\theta(z))$, so:
+\[
+\left|C_{\text{sat}}\right|
+=
+D(G_\theta(z))
+\longrightarrow 0.
+\]
+
+As a result, precisely when generated samples are worst and improvement is most needed, the Generator receives an exceedingly small gradient and updates very slowly—a phenomenon known as the \textit{Vanishing Gradient} problem.
+
+In contrast, for the Non-Saturating loss:
+\[
+\left|C_{\text{non-sat}}\right|
+=
+1 - D(G_\theta(z))
+\longrightarrow 1.
+\]
+
+Thus, even when the Discriminator easily distinguishes fake samples from real ones, the gradient coefficient remains large and supplies a strong learning signal to the Generator, substantially improving early-stage training.
+
+Crucially, switching to the Non-Saturating loss does not alter the ultimate objective of the GAN. The goal remains matching the generated distribution to the true data distribution:
+\[
+\boxed{
+p_g = p_{\text{data}}
+}.
+\]
+
+At that equilibrium, the optimal Discriminator still outputs $D^*(x) = \frac{1}{2}$. The difference between the two losses lies in the strength of the gradient signal delivered along the way: the Non-Saturating objective modifies the Generator update rule while preserving the same desired fixed point. Thus, adopting the Non-Saturating loss serves primarily to prevent vanishing gradients and facilitate learning rather than changing the underlying modeling target.
+
+
+\subsubsection{Subsection 3: Mode Collapse and Wasserstein Distance}
+
+Having examined the standard GAN objective and the impact of Generator loss choice on gradients, we now investigate \textit{Mode Collapse} and demonstrate how the Wasserstein distance can provide a more informative training signal than the Jensen--Shannon divergence.
+
+\subsubsubsection{(a) Analyzing Mode Collapse}
+
+Suppose the real data distribution has three possible discrete outcomes $a$, $b$, and $c$, each occurring with probability $\frac{1}{3}$:
+\[
+\begin{aligned}
+p_{\text{data}}(a) &= \frac{1}{3},\\
+p_{\text{data}}(b) &= \frac{1}{3},\\
+p_{\text{data}}(c) &= \frac{1}{3}.
+\end{aligned}
+\]
+
+Suppose further that the Generator produces only outcome $a$, so its distribution is:
+\[
+\begin{aligned}
+p_g(a) &= 1,\\
+p_g(b) &= 0,\\
+p_g(c) &= 0.
+\end{aligned}
+\]
+
+Using the optimal Discriminator formula derived in Subsection~1:
+\[
+D^*(x) =
+\frac{p_{\text{data}}(x)}
+{p_{\text{data}}(x) + p_g(x)}.
+\]
+
+Evaluating $D^*$ at each outcome:
+
+For outcome $a$:
+\[
+\begin{aligned}
+D^*(a)
+&=
+\frac{p_{\text{data}}(a)}
+{p_{\text{data}}(a) + p_g(a)}\\
+&=
+\frac{\frac{1}{3}}{\frac{1}{3} + 1}
+=
+\frac{\frac{1}{3}}{\frac{4}{3}}
+=
+\frac{1}{4}.
+\end{aligned}
+\]
+
+For outcome $b$:
+\[
+\begin{aligned}
+D^*(b)
+&=
+\frac{p_{\text{data}}(b)}
+{p_{\text{data}}(b) + p_g(b)}\\
+&=
+\frac{\frac{1}{3}}{\frac{1}{3} + 0}
+= 1.
+\end{aligned}
+\]
+
+For outcome $c$:
+\[
+\begin{aligned}
+D^*(c)
+&=
+\frac{p_{\text{data}}(c)}
+{p_{\text{data}}(c) + p_g(c)}\\
+&=
+\frac{\frac{1}{3}}{\frac{1}{3} + 0}
+= 1.
+\end{aligned}
+\]
+
+Therefore:
+\[
+\boxed{
+D^*(a) = \frac{1}{4},
+\qquad
+D^*(b) = 1,
+\qquad
+D^*(c) = 1.
+}
+\]
+
+These values show that even though $a$ is a completely valid real sample, the Generator produces it far too frequently relative to the true data distribution. The Discriminator detects this mismatch and assigns $a$ a probability of only $\frac{1}{4}$ of being real. Conversely, since $b$ and $c$ occur exclusively in the real data, the Discriminator classifies them as real with certainty ($1$).
+
+This example highlights an essential distinction between generating individually plausible samples and faithfully matching the entire data distribution. Every output produced by the Generator ($a$) is plausible, yet the generated distribution fails to match $p_{\text{data}}$ because modes $b$ and $c$ are completely omitted. This failure mode—in which the Generator concentrates on only a subset of data modes rather than covering the full distribution—is known as \textit{Mode Collapse}. In such cases, individual samples may look realistic while overall sample diversity collapses severely.
+
+Theoretically, if the Generator has sufficient capacity to represent $p_{\text{data}}$ exactly, the global optimum of the GAN objective is achieved at:
+\[
+p_g = p_{\text{data}},
+\]
+where the optimal Discriminator outputs $D^*(x) = \frac{1}{2}$. However, the mere existence of this global optimum does not guarantee that training will reach it. Because GAN training relies on iterative adversarial optimization of a highly nonlinear, non-convex objective in parameter space, optimization can easily stall in undesirable states such as Mode Collapse rather than converging to the global equilibrium.
+
+\subsubsubsection{(b) Computing the Wasserstein-1 Distance Between Two Gaussian Distributions}
+
+By definition, the Wasserstein-1 distance is:
+\[
+W_1(p, q)
+=
+\inf_{(X, Y) \sim \gamma}
+\mathbb{E}\bigl[|X - Y|\bigr],
+\]
+where the infimum is taken over all joint distributions (couplings) $\gamma$ with marginals $p$ and $q$, respectively.
+
+Here, the real and generated distributions are:
+\[
+p_{\text{data}} = \mathcal{N}(\mu, 1),
+\qquad
+p_g = \mathcal{N}(0, 1).
+\]
+
+Thus, any valid coupling $(X, Y)$ satisfies:
+\[
+X \sim \mathcal{N}(\mu, 1),
+\qquad
+Y \sim \mathcal{N}(0, 1).
+\]
+
+We first establish a lower bound on the expectation. By Jensen's inequality (the triangle inequality for expectations):
+\[
+\begin{aligned}
+\mathbb{E}\bigl[|X - Y|\bigr]
+&\geq
+\bigl|\mathbb{E}[X - Y]\bigr|\\
+&=
+\bigl|\mathbb{E}[X] - \mathbb{E}[Y]\bigr|\\
+&=
+|\mu - 0|\\
+&=
+|\mu|.
+\end{aligned}
+\]
+
+Since this inequality holds for every coupling of $X$ and $Y$, taking the infimum yields:
+\[
+W_1(p_{\text{data}}, p_g) \geq |\mu|.
+\]
+
+Next, we show that this lower bound is tight by constructing an explicit coupling. Let $Z \sim \mathcal{N}(0, 1)$ and set:
+\[
+X = Z + \mu,
+\qquad
+Y = Z.
+\]
+
+Then the marginal distribution of $X$ is $\mathcal{N}(\mu, 1)$ and the marginal distribution of $Y$ is $\mathcal{N}(0, 1)$, so $(X, Y)$ is a valid coupling. Under this coupling:
+\[
+\begin{aligned}
+\mathbb{E}\bigl[|X - Y|\bigr]
+&=
+\mathbb{E}\bigl[|(Z + \mu) - Z|\bigr]\\
+&=
+\mathbb{E}\bigl[|\mu|\bigr]\\
+&=
+|\mu|.
+\end{aligned}
+\]
+
+Because this valid coupling achieves the lower bound $|\mu|$, the infimum is exactly $|\mu|$:
+\[
+\boxed{
+W_1(p_{\text{data}}, p_g) = |\mu|
+}.
+\]
+
+For $\mu > 0$, differentiating $W_1$ with respect to $\mu$ yields:
+\[
+\frac{\partial W_1}{\partial \mu}
+=
+\frac{\partial |\mu|}{\partial \mu}
+= 1.
+\]
+
+Therefore, the magnitude of the derivative is:
+\[
+\boxed{
+\left|
+\frac{\partial W_1}{\partial \mu}
+\right| = 1,
+\qquad \mu > 0.
+}
+\]
+
+This demonstrates that as the separation between the two means grows, the Wasserstein-1 distance increases linearly and its derivative with respect to $\mu$ remains constant in magnitude.
+
+\subsubsubsection{(c) Comparing the Training Signal of Wasserstein Distance and Jensen--Shannon Divergence}
+
+To understand the contrast between these two discrepancy measures, note that density-based divergences such as the Jensen--Shannon divergence compare distributions solely through pointwise probability density ratios without directly incorporating the underlying metric distance in sample space.
+
+A key limitation of the Jensen--Shannon divergence is that it is bounded above by $\log 2$:
+\[
+\operatorname{JSD}(p_{\text{data}} \| p_g)
+\leq \log 2.
+\]
+
+Whenever two distributions have disjoint supports, the Jensen--Shannon divergence saturates at its maximum:
+\[
+\operatorname{JSD}(p_{\text{data}} \| p_g) = \log 2.
+\]
+
+In that regime, increasing the distance between the two distributions further leaves the divergence completely constant, providing no information about how far apart they are.
+
+In the Gaussian example above, both distributions share the entire real line as support for any finite $\mu$, so their JSD never strictly equals $\log 2$; nevertheless, as the distance between their means grows, their effective overlap vanishes rapidly and $\operatorname{JSD}(p_{\text{data}} \| p_g)$ saturates exponentially close to $\log 2$.
+
+By contrast, from part~(b) we have:
+\[
+W_1(p_{\text{data}}, p_g) = |\mu|.
+\]
+
+Here, the Wasserstein-1 distance grows linearly with the separation between the distributions, and for $\mu > 0$ its derivative remains identically $1$ rather than vanishing at large distances.
+
+This distinction is critical for generative model training. When $p_{\text{data}}$ and $p_g$ are far apart, the Jensen--Shannon divergence saturates near its upper bound and its gradient nearly vanishes, leaving the Generator with almost no useful signal to move toward $p_{\text{data}}$. The Wasserstein distance, however, preserves geometric information about spatial separation: in the Gaussian example it depends directly on $\mu$ with constant gradient magnitude $1$ for $\mu > 0$, continuing to supply a meaningful gradient signal even when the distributions are widely separated. Consequently, minimizing the Wasserstein distance can mitigate vanishing gradients under large distributional mismatch.
+
+This principle underpins the Wasserstein GAN (WGAN). Rather than using a probabilistic Discriminator, WGAN employs a real-valued \textit{Critic} that assigns an unbounded scalar score to each sample. By Kantorovich--Rubinstein duality, the Wasserstein-1 distance can be written as:
+\[
+\begin{aligned}
+W_1(p_{\text{data}}, p_g)
+=
+\sup_{\|f\|_L \leq 1}
+\Bigl(
+&\mathbb{E}_{x \sim p_{\text{data}}}[f(x)]\\
+&-
+\mathbb{E}_{x \sim p_g}[f(x)]
+\Bigr),
+\end{aligned}
+\]
+where the supremum is over all $1$-Lipschitz functions $f$. Accordingly, in WGAN the Critic network must be constrained so that it approximately satisfies the $1$-Lipschitz condition.
+
+Still, having a better-behaved theoretical metric does not guarantee that every WGAN will train successfully. If the $1$-Lipschitz constraint is not enforced properly on the Critic, the resulting estimate may fail to approximate the true Wasserstein distance. Moreover, limited network capacity, poor learning rate choices, and instability in joint Generator--Critic optimization can still disrupt convergence. Thus, the primary advantage of the Wasserstein distance over JSD is its ability to provide informative directional and magnitude signals even when distributions are far apart, yet successful training still depends on sound architecture design, effective Lipschitz regularization, and careful optimization.
+
+
+\subsection{Part 2: Practical GAN Implementation}
+
+In this section, Standard GAN (trained with both Non-Saturating and Saturating Generator losses) and WGAN-GP are implemented and compared on the Fashion-MNIST dataset. Images are retained at their original $28 \times 28$ grayscale resolution and pixel intensities are rescaled to $[-1, 1]$ to match the \texttt{Tanh} output range of the Generator.
+
+\begin{table}[H]
+  \centering
+  \caption{Shared architectural specifications and training hyperparameters for Part~2 experiments on Fashion-MNIST.}
+  \label{tab:q2-config}
+  \resizebox{\textwidth}{!}{%
+  \begin{tabular}{|l|l|l|l|}
+    \hline
+    \rowcolor{dgmLight}
+    \textbf{Component / Model} & \textbf{Architecture / Configuration} & \textbf{Parameters} & \textbf{Training / Optimizer Settings} \\
+    \hline
+    Data \& Input & Fashion-MNIST, $60{,}000$ images ($28\times 28$) in $[-1,1]$ & --- & Batch Size $128$ ($469$ batches/epoch), $5$ epochs \\
+    \hline
+    Generator & $100 \to 256 \to 512 \to 1024 \to 784$ (ReLU + Tanh) & $1{,}486{,}352$ & Noise input $\mathcal{N}(\mathbf{0}, \mathbf{I})$ ($100$-D), output $(1, 28, 28)$ \\
+    \hline
+    Discriminator / Critic & $784 \to 512 \to 256 \to 1$ (LeakyReLU($0.2$)) & $533{,}505$ & Linear output without activation (raw logit or score) \\
+    \hline
+    Standard GAN & Non-Saturating \& Saturating with \texttt{BCEWithLogitsLoss} & $2{,}019{,}857$ & Adam, $\mathrm{lr}=2\times 10^{-4}$, $\beta=(0.5, 0.999)$ \\
+    \hline
+    WGAN-GP & Critic without Sigmoid + Gradient Penalty ($\lambda=10$) & $2{,}019{,}857$ & Adam, $\mathrm{lr}=10^{-4}$, $\beta=(0.0, 0.9)$, $n_{\text{critic}}=3$ \\
+    \hline
+  \end{tabular}%
+  }
+\end{table}
+
+\subsubsection{Subsection 1: Implementing Standard GAN}
+
+In this experiment, a Standard GAN is trained using the Non-Saturating Generator loss. The Discriminator outputs raw logits, and \texttt{BCEWithLogitsLoss} is used for numerical stability during loss computation. When logging mean probabilities on real and generated samples, the logits are passed through the sigmoid function.
+
+At each training iteration:
+\begin{itemize}
+  \item First, to update the Discriminator, generated images are detached from the computation graph using \texttt{detach()} so that gradients do not flow into the Generator, and the Discriminator minimizes $\mathcal{L}_D = \mathrm{BCE}(f(x), 1) + \mathrm{BCE}(f(G(z)), 0)$.
+  \item Next, to update the Generator, a fresh noise batch is sampled and the Non-Saturating loss $L_{\text{non-sat}} = \mathrm{BCE}(f(G(z)), 1) = -\mathbb{E}[\log D(G(z))]$ is minimized so that the Discriminator classifies generated images as real.
+\end{itemize}
+
+Per-epoch mean losses, Discriminator output probabilities, and Generator gradient norms across the $5$ epochs are reported in Table~\ref{tab:q2-nonsat}, while step-by-step curves are plotted in Figure~\ref{fig:q2-nonsat-curves}. Generated image grids from fixed noise vectors at the end of each epoch are presented in Figure~\ref{fig:q2-nonsat-grids}.
+
+\begin{table}[H]
+  \centering
+  \caption{Per-epoch quantitative results for Standard GAN with the Non-Saturating Generator loss.}
+  \label{tab:q2-nonsat}
+  \resizebox{\textwidth}{!}{%
+  \begin{tabular}{|c|c|c|c|c|c|}
+    \hline
+    \rowcolor{dgmLight}
+    \textbf{Epoch} & \textbf{D Loss} & \textbf{G Loss} & \textbf{Mean D(real)} & \textbf{Mean D(fake)} & \textbf{Mean $\|\nabla_\theta L_G\|_2$} \\
+    \hline
+    $1$ & $0.6580$ & $2.1797$ & $0.8746$ & $0.3534$ & $4.0156$ \\
+    $2$ & $0.6344$ & $3.3136$ & $0.8347$ & $0.2236$ & $7.3588$ \\
+    $3$ & $0.5555$ & $3.1768$ & $0.8444$ & $0.1846$ & $6.7694$ \\
+    $4$ & $0.6050$ & $3.2589$ & $0.8190$ & $0.2047$ & $7.7185$ \\
+    $5$ & $0.6901$ & $2.6970$ & $0.7799$ & $0.2285$ & $6.9211$ \\
+    \hline
+  \end{tabular}%
+  }
+\end{table}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.98\textwidth]{images/q2/gan_nonsat_curves.png}
+  \caption{Discriminator and Generator loss curves (left) and mean Discriminator output probabilities on real and generated samples (right) for Standard GAN with the Non-Saturating loss.}
+  \label{fig:q2-nonsat-curves}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.98\textwidth]{images/q2/gan_nonsat_grids.png}
+  \caption{Generated images from fixed noise vectors at the end of epochs $1$ through $5$ for Standard GAN with the Non-Saturating loss.}
+  \label{fig:q2-nonsat-grids}
+\end{figure}
+
+As shown in Figure~\ref{fig:q2-nonsat-curves}, during epoch~$1$ the Discriminator quickly separates real from fake samples ($\mathrm{D(real)} = 0.8746$ and $\mathrm{D(fake)} = 0.3534$). From epoch~$3$ to epoch~$5$, as Generator sample quality improves, $\mathrm{D(real)}$ decreases from $0.8444$ to $0.7799$ while $\mathrm{D(fake)}$ increases from $0.1846$ to $0.2285$, indicating active adversarial competition between the two networks. In Figure~\ref{fig:q2-nonsat-grids}, following noisy blobs in epochs~$1$ and~$2$, distinct clothing silhouettes—such as shoes, shirts, and coats—emerge with good diversity from epoch~$3$ onward.
+
+\subsubsection{Subsection 2: Comparing Saturating and Non-Saturating Generator Losses}
+
+In this experiment, the previous run was repeated with the exact same architecture, random seed, and fixed noise vectors, changing only the Generator objective to the Saturating loss $L_{\text{sat}} = \mathbb{E}[\log(1 - D(G(z)))]$. For numerical stability on raw logits $f(G(z))$, the identity $\log(1 - \sigma(u)) = \log\sigma(-u)$ was used via \texttt{F.logsigmoid(-gen\_logits)}. Quantitative metrics for both runs are compared in Table~\ref{tab:q2-sat-vs-nonsat}, training curves are overlaid in Figure~\ref{fig:q2-sat-vs-nonsat-curves}, and the progression of generated images for the Saturating run is shown in Figure~\ref{fig:q2-sat-grids}.
+
+\begin{table}[H]
+  \centering
+  \caption{Quantitative comparison between Standard GAN with Non-Saturating and Saturating Generator losses over $5$ epochs.}
+  \label{tab:q2-sat-vs-nonsat}
+  \resizebox{\textwidth}{!}{%
+  \begin{tabular}{|c|c|c|c|c|c|c|}
+    \hline
+    \rowcolor{dgmLight}
+    \textbf{Epoch} & \textbf{Non-Sat D(real)/D(fake)} & \textbf{Sat D(real)/D(fake)} & \textbf{Non-Sat G Loss} & \textbf{Sat G Loss} & \textbf{Non-Sat $\|\nabla_\theta L_G\|_2$} & \textbf{Sat $\|\nabla_\theta L_G\|_2$} \\
+    \hline
+    $1$ & $0.8746 / 0.3534$ & $0.9108 / 0.2720$ & $2.1797$ & $-0.2241$ & $4.0156$ & $0.5305$ \\
+    $2$ & $0.8347 / 0.2236$ & $0.8764 / 0.1758$ & $3.3136$ & $-0.0479$ & $7.3588$ & $0.4637$ \\
+    $3$ & $0.8444 / 0.1846$ & $0.8614 / 0.1805$ & $3.1768$ & $-0.0478$ & $6.7694$ & $0.4442$ \\
+    $4$ & $0.8190 / 0.2047$ & $0.8589 / 0.1800$ & $3.2589$ & $-0.0490$ & $7.7185$ & $0.4322$ \\
+    $5$ & $0.7799 / 0.2285$ & $0.8096 / 0.2142$ & $2.6970$ & $-0.1115$ & $6.9211$ & $0.6750$ \\
+    \hline
+  \end{tabular}%
+  }
+\end{table}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.98\textwidth]{images/q2/gan_sat_vs_nonsat_curves.png}
+  \caption{Comparison of losses (left), Discriminator output probabilities (middle), and Generator gradient norms on a logarithmic scale (right) between Non-Saturating and Saturating GAN runs.}
+  \label{fig:q2-sat-vs-nonsat-curves}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.98\textwidth]{images/q2/gan_sat_grids.png}
+  \caption{Generated images from fixed noise vectors at the end of epochs $1$ through $5$ for Standard GAN with the Saturating loss.}
+  \label{fig:q2-sat-grids}
+\end{figure}
+
+Examining the regime in which the Discriminator confidently rejects generated samples (small $D(G(z))$), the empirical findings match the theoretical analysis from Part~1, Subsection~2:
+\begin{itemize}
+  \item \textbf{Connection to gradient coefficients at $D = 0.01$ and $D = 0.5$:} From the theoretical derivation, the Saturating loss scales the gradient by $C_{\text{sat}} = D(G_\theta(z))$, whereas the Non-Saturating loss scales it by $C_{\text{non-sat}} = 1 - D(G_\theta(z))$. At $D = 0.5$ both coefficients equal $0.5$, but when $D = 0.01$, the Non-Saturating coefficient is $0.99$ while the Saturating coefficient drops to $0.01$ ($99$ times smaller).
+  \item \textbf{Severe drop in empirical gradient norms:} In the Saturating run, weak initial gradients allow the Discriminator to overpower the Generator much faster: mean $\mathrm{D(fake)}$ falls below $0.05$ in $14.3\%$ of training batches and reaches a minimum of $1.78 \times 10^{-5}$ (compared to only $2.9\%$ of batches in the Non-Saturating run). Across batches where $\mathrm{D(fake)} < 0.15$, the mean Generator gradient norm $\left\|\nabla_\theta L_G\right\|_2$ is only $\mathbf{0.4668}$ for the Saturating loss versus $\mathbf{6.8668}$ for the Non-Saturating loss (roughly $14.7$ times weaker).
+  \item \textbf{Impact on generated image quality:} As seen in Figure~\ref{fig:q2-sat-grids}, throughout epochs~$1$ to~$4$ the Saturating model remains largely stuck producing nearly identical bright blobs, and only by epoch~$5$ do rough garment outlines emerge with heavy background noise and reduced diversity. The reason training does not stall completely despite tiny gradient coefficients is that the Adam optimizer normalizes gradients by the square root of their running second moment, partially compensating for consistently small magnitudes; nevertheless, the gradient signal remains far weaker and noisier than under the Non-Saturating loss.
+\end{itemize}
+
+\subsubsection{Subsection 3: Implementing WGAN-GP}
+
+Following the WGAN-GP paper~\cite{Gulrajani2017WGANGP}, the Discriminator is replaced by a Critic that outputs an unbounded real-valued score, eliminating both the sigmoid activation and binary cross-entropy loss. Both networks are optimized with Adam using a learning rate of $10^{-4}$ and $\beta = (0.0, 0.9)$.
+
+In each training step, for every $1$ Generator update, the Critic is updated $n_{\text{critic}} = 3$ times on fresh real and generated batches (yielding $469$ Generator updates per epoch, matching the Standard GAN runs). The Critic objective combines the Wasserstein score difference with a Gradient Penalty evaluated on interpolated points $\hat{x} = \epsilon x + (1 - \epsilon)G(z)$, $\epsilon \sim U(0, 1)$, weighted by $\lambda = 10$:
+\[
+\mathcal{L}_C
+=
+\mathbb{E}_{z}\bigl[C(G(z))\bigr]
+-
+\mathbb{E}_{x}\bigl[C(x)\bigr]
++
+\lambda\,\mathbb{E}_{\hat{x}}\!\left[\left(\|\nabla_{\hat{x}} C(\hat{x})\|_2 - 1\right)^2\right],
+\qquad
+\mathcal{L}_G = -\mathbb{E}_{z}\bigl[C(G(z))\bigr].
+\]
+In practice, this penalty encourages the Critic's gradient norm along straight lines connecting real and generated samples to stay close to $1$, approximately enforcing the $1$-Lipschitz constraint. Note, however, that because the penalty is enforced only at sampled interpolated points, it serves as a practical regularizer rather than a strict global guarantee of the $1$-Lipschitz property everywhere in input space.
+
+Quantitative results for WGAN-GP are listed in Table~\ref{tab:q2-wgangp}, training curves are shown in Figure~\ref{fig:q2-wgangp-curves}, and fixed-noise generated sample grids are presented in Figure~\ref{fig:q2-wgangp-grids}.
+
+\begin{table}[H]
+  \centering
+  \caption{Per-epoch quantitative results for WGAN-GP ($n_{\text{critic}} = 3$, $\lambda = 10$).}
+  \label{tab:q2-wgangp}
+  \resizebox{\textwidth}{!}{%
+  \begin{tabular}{|c|c|c|c|c|}
+    \hline
+    \rowcolor{dgmLight}
+    \textbf{Epoch} & \textbf{Critic Loss} & \textbf{G Loss} & \textbf{Gradient Penalty} & \textbf{Critic Gap ($\mathbb{E}[C_{\text{real}}] - \mathbb{E}[C_{\text{fake}}]$)} \\
+    \hline
+    $1$ & $-7.8689$ & $-0.2510$ & $0.1510$ & $9.3793$ \\
+    $2$ & $-7.8089$ & $7.1723$ & $0.1256$ & $9.0654$ \\
+    $3$ & $-4.6335$ & $1.3733$ & $0.0512$ & $5.1459$ \\
+    $4$ & $-3.8606$ & $1.6727$ & $0.0388$ & $4.2489$ \\
+    $5$ & $-3.0382$ & $0.2087$ & $0.0282$ & $3.3205$ \\
+    \hline
+  \end{tabular}%
+  }
+\end{table}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.98\textwidth]{images/q2/wgangp_curves.png}
+  \caption{WGAN-GP training curves: Critic and Generator losses (left), Gradient Penalty (middle), and Critic Gap estimating the Wasserstein-1 distance (right).}
+  \label{fig:q2-wgangp-curves}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.98\textwidth]{images/q2/wgangp_grids.png}
+  \caption{Generated images from fixed noise vectors at the end of epochs $1$ through $5$ for WGAN-GP.}
+  \label{fig:q2-wgangp-grids}
+\end{figure}
+
+Based on Figure~\ref{fig:q2-wgangp-curves} and Table~\ref{tab:q2-wgangp}, the Gradient Penalty drops rapidly from $0.1510$ in epoch~$1$ to $0.0282$ in epoch~$5$, confirming that the Critic adheres well to the unit-gradient-norm regularization. After an initial transient rise in early steps, the Critic Gap decreases steadily from $9.3793$ down to $3.3205$. Correspondingly, Figure~\ref{fig:q2-wgangp-grids} shows recognizable garment shapes already emerging by the end of epoch~$1$ and sharpening progressively through epoch~$5$.
+
+\subsubsection{Subsection 4: Comparison of Methods}
+
+For direct side-by-side evaluation, Table~\ref{tab:q2-compare} summarizes end-of-epoch-$5$ performance across all three runs, and Figure~\ref{fig:q2-compare} juxtaposes generated images on the same fixed noise vectors at epochs~$1$ and~$5$.
+
+\begin{table}[H]
+  \centering
+  \caption{Final comparison of all three methods at the end of epoch~$5$ on Fashion-MNIST.}
+  \label{tab:q2-compare}
+  \resizebox{\textwidth}{!}{%
+  \begin{tabular}{|l|c|c|c|l|}
+    \hline
+    \rowcolor{dgmLight}
+    \textbf{Method} & \textbf{Runtime (s)} & \textbf{End-of-Epoch-5 Signal / Gap} & \textbf{G Grad Norm (Ep.\ 5)} & \textbf{Qualitative Observation at Epoch 5} \\
+    \hline
+    Standard GAN (Non-Sat) & $12.8$ & $\mathrm{D(real)}=0.7799,\ \mathrm{D(fake)}=0.2285$ & $6.9211$ & Recognizable shapes, good diversity, slight background noise \\
+    \hline
+    Standard GAN (Saturating) & $13.2$ & $\mathrm{D(real)}=0.8096,\ \mathrm{D(fake)}=0.2142$ & $0.6750$ & Slower convergence (ep.\ 1--4), heavier noise, lower diversity \\
+    \hline
+    WGAN-GP ($n_{\text{critic}}=3$) & $20.9$ & $\mathrm{Gap}=3.3205,\ \mathrm{GP}=0.0282$ & --- & Sharpest contours, clean background, high diversity from ep.\ 1 \\
+    \hline
+  \end{tabular}%
+  }
+\end{table}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.98\textwidth]{images/q2/gan_methods_comparison.png}
+  \caption{Direct visual comparison of generated outputs from fixed noise vectors at the end of epoch~$1$ (top row) and epoch~$5$ (bottom row) across all three methods.}
+  \label{fig:q2-compare}
+\end{figure}
+
+Below, we address the comparative analysis questions of Subsection~4:
+\begin{enumerate}
+  \item \textbf{How generated images evolved across runs:} As illustrated in Figure~\ref{fig:q2-compare}, Standard GAN with the Saturating loss produces mostly bright, noisy blobs through intermediate epochs, and even at epoch~$5$ retains jagged edges and prominent white background speckles. Non-Saturating GAN begins learning much earlier and generates diverse shoes, coats, and shirts by epoch~$5$, though mild background noise remains. In contrast, WGAN-GP produces clear garment silhouettes already by the end of epoch~$1$ and yields the cleanest samples at epoch~$5$, featuring uniform black backgrounds and well-defined structural details.
+
+  \item \textbf{Interpretation of Discriminator probabilities vs.\ Critic Gap:}
+  In Standard GAN, the Discriminator's sigmoid output represents the estimated probability that an image is real (near $1$) or fake (near $0$). By epoch~$5$, mean $\mathrm{D(real)}$ lies around $0.78$--$0.81$ and mean $\mathrm{D(fake)}$ around $0.21$--$0.23$, indicating that the Discriminator can still distinguish real from fake samples. In the Saturating run, $\mathrm{D(fake)}$ drops below $0.05$ in a noticeable fraction of batches, reflecting confident rejection of generated images and severe weakening of Generator gradients.
+
+  By contrast, the WGAN-GP Critic output is not a probability but an unbounded scalar score, where higher scores denote greater realism relative to lower-scoring samples. The Critic Gap measures the difference between the mean score on real images and the mean score on fake images. In our experiment, this gap decreased from $9.38$ to $3.32$, indicating a shrinking Wasserstein-1 distance estimate between the two distributions as training progressed.
+
+  \item \textbf{Why raw WGAN-GP Critic loss cannot be directly compared to Standard GAN BCE loss:}
+  Raw Critic loss and binary cross-entropy (BCE) loss are derived from fundamentally different objective functions and sit on incompatible numerical scales. Standard GAN loss is computed from Discriminator probabilities via cross-entropy, whereas WGAN-GP Critic loss combines unbounded real-minus-fake score differences with a Gradient Penalty term. Consequently, comparing their raw numerical magnitudes directly does not indicate whether one model is better or worse than the other.
+
+  \item \textbf{What problem WGAN-GP addresses and empirical evidence observed:}
+  WGAN-GP is designed to stabilize GAN training and prevent vanishing gradient signals when the real and generated distributions are far apart. By replacing the original WGAN's weight clipping with a Gradient Penalty, it enforces the $1$-Lipschitz constraint far more smoothly. In our experiment, the steady decline of the Critic Gap alongside the convergence of the Gradient Penalty to a small value ($0.0282$) provided clear signs of a more stable and informative training signal, corroborated by sharper, more recognizable images even in the earliest epochs.
+
+  \item \textbf{Strengths and limitations of WGAN-GP:}
+  While WGAN-GP improves training stability by providing a smoother, more reliable gradient signal, it does not guarantee high image quality or eliminate Mode Collapse entirely. Because the Gradient Penalty is only applied at sampled interpolated points between real and fake pairs, final sample quality and mode coverage still depend heavily on network architecture, learning rate tuning, and total training duration.
+\end{enumerate}

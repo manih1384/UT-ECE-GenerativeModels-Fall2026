@@ -1,0 +1,33 @@
+% Compile with pdflatex or xelatex.
+% This is the only file to compile.
+\documentclass{dgm-homework}
+
+% Configure homework metadata here.
+\DGMSetup{
+  course = {Deep Generative Models},
+  homework = {2},
+  instructor = {Dr. Mostafa Tavasolipour},
+  student = {Seyed Mani Hosseini},
+  student-id = {810102552},
+  submission-date = {November 19, 2026},
+  semester = {Fall 2026}
+}
+
+\begin{document}
+
+\maketitle
+\tableofcontents
+
+% Include problem files
+\input{problems/question1/question1.tex}
+\input{problems/question2/question2.tex}
+
+\begin{thebibliography}{9}
+  \bibitem{Dinh2017RealNVP}
+  L.~Dinh, J.~Sohl-Dickstein, and S.~Bengio, \emph{Density estimation using Real NVP}, International Conference on Learning Representations (ICLR), 2017 (arXiv:1605.08803).
+
+  \bibitem{Gulrajani2017WGANGP}
+  I.~Gulrajani, F.~Ahmed, M.~Arjovsky, V.~Dumoulin, and A.~C.~Courville, \emph{Improved Training of Wasserstein GANs}, Advances in Neural Information Processing Systems (NeurIPS), 2017.
+\end{thebibliography}
+
+\end{document}

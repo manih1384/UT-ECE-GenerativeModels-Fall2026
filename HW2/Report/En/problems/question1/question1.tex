@@ -1,0 +1,1176 @@
+% !TeX root = ../../main.tex
+\question{Normalizing Flow}
+\label{sec:question1}
+
+\subsection{Part 1: Theoretical Exercise}
+
+\subsubsection{Subsection 1}
+
+\subsubsubsection{Chain Rule in the \texorpdfstring{$z \leftrightarrow x$}{z <-> x} Transformation}
+
+In this problem, the transformation from $x$ to $z$ consists of two invertible layers:
+\[
+u = f_1(x) = \ln x,
+\qquad
+z = f_2(u) = \frac{u - 1}{2}.
+\]
+
+Therefore, the full transformation can be written as
+\[
+z = f_2(f_1(x)).
+\]
+
+\subsubsubsection{(a) Computing \texorpdfstring{$\frac{dz}{dx}$}{dz/dx} Using the Chain Rule}
+
+Since the transformation is composed of two consecutive layers, applying the chain rule gives:
+\[
+\frac{dz}{dx}
+=
+\frac{dz}{du}\frac{du}{dx}.
+\]
+
+From the definition of the two layers:
+\[
+\frac{du}{dx} = f_1'(x) = \frac{1}{x}
+\]
+and
+\[
+\frac{dz}{du} = f_2'(u) = \frac{1}{2}.
+\]
+
+Consequently:
+\[
+\begin{aligned}
+\frac{dz}{dx}
+&=
+f_2'(u)f_1'(x)\\
+&=
+\frac{1}{2}\frac{1}{x}\\
+&=
+\frac{1}{2x}.
+\end{aligned}
+\]
+
+Therefore:
+\[
+\boxed{\frac{dz}{dx} = \frac{1}{2x}}.
+\]
+
+Furthermore, since the derivatives of the individual layers multiply in a composite transformation, the absolute value of the derivative satisfies:
+\[
+\left|\frac{dz}{dx}\right|
+=
+\left|f_2'(u)\right|
+\left|f_1'(x)\right|.
+\]
+
+Taking the logarithm yields:
+\[
+\log\left|\frac{dz}{dx}\right|
+=
+\log\left|f_2'(u)\right|
++
+\log\left|f_1'(x)\right|.
+\]
+
+Since $u = f_1(x)$, this identity can be written as
+\[
+\boxed{
+\log\left|\frac{dz}{dx}\right|
+=
+\log\left|f_2'(f_1(x))\right|
++
+\log\left|f_1'(x)\right|
+}.
+\]
+
+Substituting the derivatives of the two layers for this problem gives:
+\[
+\begin{aligned}
+\log\left|\frac{dz}{dx}\right|
+&=
+\log\left|\frac{1}{2}\right|
++
+\log\left|\frac{1}{x}\right|\\
+&=
+-\log 2 - \log x\\
+&=
+-\log(2x).
+\end{aligned}
+\]
+
+Thus, the log-determinant of the Jacobian of the overall transformation equals the sum of the log-Jacobians of the individual layers.
+
+\subsubsubsection{(b) Computing \texorpdfstring{$\log p_X(x)$}{log p_X(x)}}
+
+The change-of-variables formula for a one-dimensional invertible transformation is:
+\[
+p_X(x)
+=
+p_Z(f(x))
+\left|\frac{dz}{dx}\right|.
+\]
+
+Taking the logarithm of both sides:
+\[
+\log p_X(x)
+=
+\log p_Z(f(x))
++
+\log\left|\frac{dz}{dx}\right|.
+\]
+
+From the previous part, since
+\[
+\frac{dz}{dx} = \frac{1}{2x},
+\]
+we have:
+\[
+\log\left|\frac{dz}{dx}\right|
+=
+-\log(2x).
+\]
+
+On the other hand, according to the problem statement:
+\[
+z \sim \mathcal{N}(0, 1),
+\]
+so the log-density of $Z$ is:
+\[
+\log p_Z(z)
+=
+-\frac{1}{2}\log(2\pi)
+-\frac{z^2}{2}.
+\]
+
+Also, from the two-layer transformation:
+\[
+u = \ln x
+\]
+and
+\[
+z = \frac{u - 1}{2},
+\]
+we obtain:
+\[
+z = \frac{\ln x - 1}{2}.
+\]
+
+Therefore:
+\[
+\begin{aligned}
+\log p_X(x)
+&=
+-\frac{1}{2}\log(2\pi)
+-\frac{1}{2}
+\left(\frac{\ln x - 1}{2}\right)^2
+-\log(2x)\\
+&=
+-\frac{1}{2}\log(2\pi)
+-\frac{(\ln x - 1)^2}{8}
+-\log(2x).
+\end{aligned}
+\]
+
+Hence:
+\[
+\boxed{
+\log p_X(x)
+=
+-\frac{1}{2}\log(2\pi)
+-\frac{(\ln x - 1)^2}{8}
+-\log(2x)
+}.
+\]
+
+Now evaluating at $x = e$, we have:
+\[
+\ln(e) = 1.
+\]
+
+Thus, the quadratic term vanishes:
+\[
+\frac{(\ln e - 1)^2}{8}
+=
+0.
+\]
+
+Consequently:
+\[
+\begin{aligned}
+\log p_X(e)
+&=
+-\frac{1}{2}\log(2\pi)
+-\log(2e)\\
+&=
+-\frac{1}{2}\log(2\pi) - \log 2 - 1.
+\end{aligned}
+\]
+
+Therefore:
+\[
+\boxed{
+\log p_X(e)
+=
+-\frac{1}{2}\log(2\pi)
+-\log 2 - 1
+}.
+\]
+
+\subsubsubsection{(c) Inverse Mapping, Computing \texorpdfstring{$\frac{dx}{dz}$}{dx/dz}, and Evaluating at \texorpdfstring{$z = 0$}{z = 0}}
+
+To sample from the data distribution, we first derive the inverse mapping $x = f^{-1}(z) = (f_1^{-1} \circ f_2^{-1})(z)$. Inverting the two layers in reverse order gives:
+\[
+z = \frac{u - 1}{2} \implies u = f_2^{-1}(z) = 2z + 1,
+\]
+and from $u = \ln x$ it follows that:
+\[
+x = f_1^{-1}(u) = e^u.
+\]
+Substituting $u = 2z + 1$, the inverse of the composite transformation is obtained:
+\[
+\boxed{x = f^{-1}(z) = e^{2z + 1}}.
+\]
+
+We now compute the derivative $\frac{dx}{dz}$ using two methods:
+\begin{enumerate}
+  \item \textbf{Direct differentiation of $x = f^{-1}(z)$:} Differentiating directly with respect to $z$ yields:
+  \[
+  \frac{dx}{dz} = \frac{d}{dz}\left(e^{2z + 1}\right) = 2e^{2z + 1}.
+  \]
+  \item \textbf{Using the relation $\frac{dx}{dz} = \left(\frac{dz}{dx}\right)^{-1}$:} From part~(a), we found $\frac{dz}{dx} = \frac{1}{2x}$; therefore:
+  \[
+  \frac{dx}{dz} = \left(\frac{dz}{dx}\right)^{-1} = \left(\frac{1}{2x}\right)^{-1} = 2x = 2e^{2z + 1}.
+  \]
+\end{enumerate}
+As can be seen, both methods produce the exact same expression $\boxed{\frac{dx}{dz} = 2e^{2z + 1}}$.
+
+To prove the change-of-variables identity in terms of the inverse mapping, we start from the expression in part~(b), namely $\log p_X(x) = \log p_Z(f(x)) + \log\left|\frac{dz}{dx}\right|$. Since $z = f(x) \iff x = f^{-1}(z)$ and the bijection is differentiable and monotonic, the inverse function theorem gives $\frac{dz}{dx} = \left(\frac{dx}{dz}\right)^{-1}$, and hence:
+\[
+\left|\frac{dz}{dx}\right| = \left|\frac{dx}{dz}\right|^{-1}
+\implies
+\log\left|\frac{dz}{dx}\right| = \log\left(\left|\frac{dx}{dz}\right|^{-1}\right) = -\log\left|\frac{dx}{dz}\right|.
+\]
+Substituting this identity into the log-density equation yields the desired relation:
+\[
+\boxed{\log p_X(x) = \log p_Z(z) - \log\left|\frac{dx}{dz}\right|}.
+\]
+(In particular, for this problem we obtain $\log p_Z(z) - \log|2e^{2z+1}| = -\frac{1}{2}\log(2\pi) - \frac{z^2}{2} - \log(2x)$, which matches the result from part~(b) exactly.)
+
+Finally, we evaluate $\frac{dx}{dz}$ at $z = 0$ (which corresponds to $x = e^{2(0)+1} = e$):
+\[
+\left.\frac{dx}{dz}\right|_{z=0} = 2e^{2(0)+1} = 2e \implies \boxed{\left.\frac{dx}{dz}\right|_{z=0} = 2e}.
+\]
+
+
+\subsubsection{Subsection 2: Jacobian of an Affine Coupling Layer}
+
+In this problem, an Affine Coupling layer with $D = 3$ and $d = 1$ is considered, where the first component remains unchanged. Thus, the transformation is given by:
+\[
+\begin{aligned}
+y_1 &= x_1,\\
+y_2 &= x_2 e^{s_1(x_1)} + t_1(x_1),\\
+y_3 &= x_3 e^{s_2(x_1)} + t_2(x_1).
+\end{aligned}
+\]
+
+According to the problem statement:
+\[
+\begin{aligned}
+s_1(x_1) &= x_1,\\
+t_1(x_1) &= x_1^2,\\
+s_2(x_1) &= x_1^2,\\
+t_2(x_1) &= 3x_1.
+\end{aligned}
+\]
+
+Hence, the transformation can be written explicitly as:
+\[
+\boxed{
+\begin{aligned}
+y_1 &= x_1,\\
+y_2 &= x_2 e^{x_1} + x_1^2,\\
+y_3 &= x_3 e^{x_1^2} + 3x_1.
+\end{aligned}}
+\]
+
+\subsubsubsection{(a) Deriving the Inverse Relation \texorpdfstring{$f^{-1}(y) = x$}{f\^{}(-1)(y) = x}}
+
+To obtain the inverse transformation, we first note from the first equation:
+\[
+y_1 = x_1,
+\]
+and therefore:
+\[
+\boxed{x_1 = y_1}.
+\]
+
+Next, we solve the second equation for $x_2$:
+\[
+y_2 = x_2 e^{x_1} + x_1^2.
+\]
+
+Moving $x_1^2$ to the other side gives:
+\[
+y_2 - x_1^2 = x_2 e^{x_1},
+\]
+and hence:
+\[
+x_2 = \frac{y_2 - x_1^2}{e^{x_1}}.
+\]
+
+Substituting $x_1 = y_1$, we get:
+\[
+\boxed{
+x_2 = (y_2 - y_1^2)e^{-y_1}
+}.
+\]
+
+Similarly, from the third equation:
+\[
+y_3 = x_3 e^{x_1^2} + 3x_1,
+\]
+which gives:
+\[
+y_3 - 3x_1 = x_3 e^{x_1^2},
+\]
+and thus:
+\[
+x_3 = \frac{y_3 - 3x_1}{e^{x_1^2}}.
+\]
+
+Substituting $x_1 = y_1$:
+\[
+\boxed{
+x_3 = (y_3 - 3y_1)e^{-y_1^2}
+}.
+\]
+
+Therefore, the complete inverse transformation is:
+\[
+\boxed{
+\begin{aligned}
+x_1 &= y_1,\\
+x_2 &= (y_2 - y_1^2)e^{-y_1},\\
+x_3 &= (y_3 - 3y_1)e^{-y_1^2}.
+\end{aligned}}
+\]
+
+An important observation is that inverting this layer does not require inverting the functions $s$ and $t$: we first recover $x_1$ directly from $y_1$, and once $x_1$ is known, solving for $x_2$ and $x_3$ reduces to simple linear equations.
+
+\subsubsubsection{(b) Computing the Jacobian Matrix}
+
+The Jacobian matrix of the transformation $f(x) = y$ is defined as:
+\[
+J =
+\frac{\partial y}{\partial x}
+=
+\begin{bmatrix}
+\dfrac{\partial y_1}{\partial x_1}
+&
+\dfrac{\partial y_1}{\partial x_2}
+&
+\dfrac{\partial y_1}{\partial x_3}
+\\[8pt]
+\dfrac{\partial y_2}{\partial x_1}
+&
+\dfrac{\partial y_2}{\partial x_2}
+&
+\dfrac{\partial y_2}{\partial x_3}
+\\[8pt]
+\dfrac{\partial y_3}{\partial x_1}
+&
+\dfrac{\partial y_3}{\partial x_2}
+&
+\dfrac{\partial y_3}{\partial x_3}
+\end{bmatrix}.
+\]
+
+From
+\[
+y_1 = x_1,
+\]
+we have:
+\[
+\frac{\partial y_1}{\partial x_1} = 1,
+\qquad
+\frac{\partial y_1}{\partial x_2} = 0,
+\qquad
+\frac{\partial y_1}{\partial x_3} = 0.
+\]
+
+For $y_2$:
+\[
+y_2 = x_2 e^{x_1} + x_1^2,
+\]
+so:
+\[
+\frac{\partial y_2}{\partial x_1}
+=
+x_2 e^{x_1} + 2x_1,
+\qquad
+\frac{\partial y_2}{\partial x_2}
+=
+e^{x_1},
+\qquad
+\frac{\partial y_2}{\partial x_3} = 0.
+\]
+
+For $y_3$, we have:
+\[
+y_3 = x_3 e^{x_1^2} + 3x_1,
+\]
+so:
+\[
+\frac{\partial y_3}{\partial x_1}
+=
+2x_1 x_3 e^{x_1^2} + 3,
+\qquad
+\frac{\partial y_3}{\partial x_2} = 0,
+\qquad
+\frac{\partial y_3}{\partial x_3}
+=
+e^{x_1^2}.
+\]
+
+Therefore, the Jacobian matrix is:
+\[
+\boxed{
+J =
+\begin{bmatrix}
+1 & 0 & 0\\
+x_2 e^{x_1} + 2x_1 & e^{x_1} & 0\\
+2x_1 x_3 e^{x_1^2} + 3 & 0 & e^{x_1^2}
+\end{bmatrix}
+}.
+\]
+
+Now we evaluate the Jacobian at the point
+\[
+x = (1, 2, 3).
+\]
+Substituting these values gives:
+\[
+J(1, 2, 3)
+=
+\begin{bmatrix}
+1 & 0 & 0\\
+2e + 2 & e & 0\\
+6e + 3 & 0 & e
+\end{bmatrix}.
+\]
+
+Thus:
+\[
+\boxed{
+J(1, 2, 3) =
+\begin{bmatrix}
+1 & 0 & 0\\
+2e + 2 & e & 0\\
+6e + 3 & 0 & e
+\end{bmatrix}
+}.
+\]
+
+\subsubsubsection{(c) Triangularity of the Jacobian Matrix and Computing \texorpdfstring{$\log|\det J|$}{log|det J|}}
+
+Examining the Jacobian matrix derived in the previous part:
+\[
+J =
+\begin{bmatrix}
+1 & 0 & 0\\
+x_2 e^{x_1} + 2x_1 & e^{x_1} & 0\\
+2x_1 x_3 e^{x_1^2} + 3 & 0 & e^{x_1^2}
+\end{bmatrix},
+\]
+we see that all entries above the main diagonal are zero. Hence, this matrix is lower triangular.
+
+For a triangular matrix, the determinant is simply the product of its diagonal entries. Therefore:
+\[
+\begin{aligned}
+\det J
+&=
+1 \cdot e^{x_1} \cdot e^{x_1^2}\\
+&=
+e^{x_1 + x_1^2}.
+\end{aligned}
+\]
+
+Because this quantity is strictly positive everywhere, we have:
+\[
+\left|\det J\right|
+=
+e^{x_1 + x_1^2}.
+\]
+
+Consequently:
+\[
+\boxed{
+\log|\det J|
+=
+x_1 + x_1^2
+}.
+\]
+
+At the point
+\[
+x = (1, 2, 3),
+\]
+we obtain:
+\[
+\log|\det J|
+=
+1 + 1^2
+=
+2.
+\]
+
+Therefore:
+\[
+\boxed{
+\log|\det J(1, 2, 3)| = 2
+}.
+\]
+
+A key property here is that no derivatives of the functions $s$ and $t$ appear in the determinant. Although their derivatives appear in the off-diagonal entries, namely
+\[
+\frac{\partial y_2}{\partial x_1}
+=
+x_2 e^{x_1} + 2x_1
+\qquad\text{and}\qquad
+\frac{\partial y_3}{\partial x_1}
+=
+2x_1 x_3 e^{x_1^2} + 3,
+\]
+those entries lie strictly off the main diagonal and do not contribute to the determinant of a triangular matrix.
+
+In general, for any Affine Coupling layer we have:
+\[
+\boxed{
+\log|\det J|
+=
+\sum_i s_i(x_1)
+}.
+\]
+
+In this problem:
+\[
+\log|\det J|
+=
+s_1(x_1) + s_2(x_1)
+=
+x_1 + x_1^2.
+\]
+
+Thus, as expected, neither the translation functions $t_i$ nor the derivatives of $s_i$ and $t_i$ appear in the determinant.
+
+\subsubsubsection{(d) Computing \texorpdfstring{$x$}{x} for a Given \texorpdfstring{$y$}{y}}
+
+In this part, we are given:
+\[
+y =
+\left(
+1,\,
+2 + e,\,
+3 + e^3
+\right).
+\]
+
+Using the inverse formulas from part~(a):
+\[
+\begin{aligned}
+x_1 &= y_1,\\
+x_2 &= (y_2 - y_1^2)e^{-y_1},\\
+x_3 &= (y_3 - 3y_1)e^{-y_1^2}.
+\end{aligned}
+\]
+
+First:
+\[
+x_1 = y_1 = 1.
+\]
+
+For $x_2$:
+\[
+\begin{aligned}
+x_2
+&=
+\left((2 + e) - 1^2\right)e^{-1}\\
+&=
+(1 + e)e^{-1}\\
+&=
+1 + e^{-1}.
+\end{aligned}
+\]
+
+Hence:
+\[
+\boxed{x_2 = 1 + \frac{1}{e}}.
+\]
+
+For $x_3$:
+\[
+\begin{aligned}
+x_3
+&=
+\left((3 + e^3) - 3(1)\right)e^{-1^2}\\
+&=
+e^3 e^{-1}\\
+&=
+e^2.
+\end{aligned}
+\]
+
+Therefore:
+\[
+\boxed{x_3 = e^2}.
+\]
+
+Combining the components gives:
+\[
+\boxed{
+x =
+\left(
+1,\,
+1 + \frac{1}{e},\,
+e^2
+\right)
+}.
+\]
+
+This calculation also illustrates that inverting the layer requires neither inverting nor differentiating $s$ or $t$: we first read off $x_1$ directly from
+\[
+y_1 = x_1,
+\]
+and then substitute $x_1$ into the remaining two equations to obtain $x_2$ and $x_3$ using only elementary algebraic operations.
+
+Therefore:
+\[
+\boxed{
+\text{Computing } f^{-1}(y) \text{ does not require } s^{-1},\, t^{-1},\, s', \text{ or } t'.
+}
+\]
+
+\subsubsubsection{(e) Composing Two Affine Coupling Layers}
+
+Suppose a second coupling layer keeps components $x_2$ and $x_3$ fixed and transforms component $x_1$.
+
+In general form, we write the first layer as:
+\[
+y_1 = x_1,
+\qquad
+y_{2,3}
+=
+x_{2,3}
+\odot
+e^{s(x_1)}
++
+t(x_1).
+\]
+
+In the second layer, $y_2$ and $y_3$ remain unchanged while only the first component is transformed. Denoting the final output by $z$, we have:
+\[
+z_2 = y_2,
+\qquad
+z_3 = y_3,
+\]
+and
+\[
+z_1
+=
+y_1 e^{\tilde{s}(y_2, y_3)}
++
+\tilde{t}(y_2, y_3).
+\]
+
+Let $J_1$ denote the Jacobian of the first layer and $J_2$ denote the Jacobian of the second layer.
+
+By the multivariable chain rule for Jacobians:
+\[
+\boxed{
+J_{\text{total}}
+=
+J_2 J_1
+}.
+\]
+
+Taking determinants:
+\[
+\det(J_{\text{total}})
+=
+\det(J_2 J_1).
+\]
+
+Using the multiplicative property of determinants:
+\[
+\det(J_2 J_1)
+=
+\det(J_2)\det(J_1).
+\]
+
+Hence:
+\[
+\boxed{
+|\det J_{\text{total}}|
+=
+|\det J_2|
+|\det J_1|
+}.
+\]
+
+Taking the logarithm yields:
+\[
+\begin{aligned}
+\log|\det J_{\text{total}}|
+&=
+\log
+\left(
+|\det J_2|
+|\det J_1|
+\right)\\
+&=
+\log|\det J_2|
++
+\log|\det J_1|.
+\end{aligned}
+\]
+
+Therefore:
+\[
+\boxed{
+\log|\det J_{\text{total}}|
+=
+\log|\det J_1|
++
+\log|\det J_2|
+}.
+\]
+
+This demonstrates that for the composition of two Affine Coupling layers, the log absolute determinant of the composite Jacobian equals the sum of the log absolute Jacobian determinants of the individual layers.
+
+This property is one of the primary reasons Affine Coupling layers are widely used in Normalizing Flows: instead of computing the determinant of a complex dense matrix directly, the log-determinant of each layer can be computed independently at minimal computational cost.
+
+
+\subsection{Part 2: Practical Implementation}
+
+In this section, the Real NVP (Real-valued Non-Volume Preserving) model~\cite{Dinh2017RealNVP} is implemented and evaluated in PyTorch. The objective of a normalizing flow model is to learn an invertible, differentiable mapping $f_\theta: \mathbb{R}^D \to \mathbb{R}^D$ that transforms data from a complex distribution $p_X(x)$ into a simpler base distribution, specifically the standard normal distribution $p_Z(z) = \mathcal{N}(\mathbf{0}, \mathbf{I}_D)$. Using the change-of-variables formula, the exact data log-likelihood can be evaluated directly. Moreover, because the mapping is invertible, new samples can be generated exactly by drawing from the prior and applying the inverse transformation.
+
+All experiments were run with a fixed random seed $\text{seed} = 42$ to ensure reproducibility.
+
+\paragraph{Implementation Differences from the Reference Paper~\cite{Dinh2017RealNVP}:}
+To run the model within the available computational resources and adapt it to MNIST, several modifications were made relative to the original paper:
+\begin{itemize}
+  \item In the scale ($s$) and translation ($t$) subnetworks, \texttt{InstanceNorm2d} (\texttt{affine=False}) replaces Weight Normalization and BatchNorm, ensuring that the outputs of these subnetworks are computed independently for each sample.
+  \item Each $s$ and $t$ subnetwork uses $2$ residual (ResNet) blocks with $64$ channels.
+  \item For $28 \times 28$ MNIST images, the multi-scale architecture is implemented with $2$ spatial downsampling scales followed by a final stage.
+\end{itemize}
+
+
+\subsubsection{Subsection 1: Implementation and Experiments on Two Moons}
+
+\subsubsubsection{(a) Implementing the Affine Coupling Layer and Verifying Invertibility}
+
+For a two-dimensional input $x \in \mathbb{R}^2$, a binary mask $m \in \{[0,1], [1,0]\}$ is applied. The component where the mask equals $1$ remains unchanged and is passed as input to two separate neural networks $\tilde{s}$ and $\tilde{t}$, whose outputs determine the scale and translation applied to the remaining component.
+
+To bound the scale factor and initialize training at the identity transformation, the outputs of the two networks are parameterized as:
+\[
+s = a_s \odot \tanh\!\bigl(\tilde{s}(m \odot x)\bigr) \odot (1 - m),
+\qquad
+t = \bigl(a_t \odot \tilde{t}(m \odot x) + b_t\bigr) \odot (1 - m),
+\]
+where $a_s, a_t, b_t \in \mathbb{R}^2$ are learnable parameters initialized to zero. Consequently, at the start of training $s = \mathbf{0}$ and $t = \mathbf{0}$, so each layer behaves as the identity map. Furthermore, applying $\tanh$ keeps the output of the scale network bounded and prevents the exponential factor from exploding.
+
+The forward transformation, inverse transformation, and log-determinant of the Jacobian are computed as follows:
+\[
+\begin{aligned}
+z &= m \odot x + (1 - m) \odot \bigl(x \odot \exp(s) + t\bigr), \\
+x &= m \odot z + (1 - m) \odot \bigl((z - t) \odot \exp(-s)\bigr), \\
+\log\left|\det J\right| &= \sum_{d=1}^{2} (1 - m_d)\, s_d(m \odot x).
+\end{aligned}
+\]
+
+To verify implementation correctness prior to training, a sanity test with random non-zero weights was conducted. In this test, the maximum cycle-consistency reconstruction error $\|f^{-1}(f(x)) - x\|_\infty$ was $3.58 \times 10^{-7}$. In addition, the discrepancy between the analytical $\log|\det J|$ and the numerical value obtained via \texttt{torch.autograd.functional.jacobian} was $1.34 \times 10^{-7}$. Both results confirm that the forward map, inverse map, and Jacobian determinant are implemented accurately.
+
+\subsubsubsection{(b) Model Architecture and Training Setup on Two Moons}
+
+The model consists of $K = 8$ Affine Coupling layers with alternating masks $[0, 1]$ and $[1, 0]$. In each layer, $\tilde{s}$ and $\tilde{t}$ are implemented as separate networks, each being a multilayer perceptron (MLP) with $3$ hidden layers of $128$ units and ReLU activations.
+
+Data were generated using \texttt{make\_moons(noise=0.06)}, with $20{,}000$ training samples generated using \texttt{random\_state=42} and an independent test set of $5{,}000$ samples generated using \texttt{random\_state=43}. Both splits were standardized using the mean and standard deviation computed solely from the training set. Model specifications and training hyperparameters are summarized in Table~\ref{tab:moons-config}.
+
+\begin{table}[H]
+  \centering
+  \caption{Architectural specifications and training hyperparameters for the 2D Real NVP model on the Two Moons dataset.}
+  \label{tab:moons-config}
+  \resizebox{\textwidth}{!}{%
+  \begin{tabular}{|l|l|l|l|}
+    \hline
+    \rowcolor{dgmLight}
+    \textbf{Component} & \textbf{Value / Configuration} & \textbf{Component} & \textbf{Value / Configuration} \\
+    \hline
+    Number of layers ($K$) & $8$ layers with alternating masks & Total parameters & $538{,}704$ \\
+    \hline
+    $\tilde{s}$ and $\tilde{t}$ networks & Two separate MLPs ($2 \to 128^3 \to 2$, ReLU) & Objective function & Mean NLL in nats \\
+    \hline
+    Dataset size & $20{,}000$ train / $5{,}000$ independent test & Optimizer & Adam with base lr $10^{-3}$ \\
+    \hline
+    Batch size & $512$ (random sampling per step) & LR schedule & Cosine annealing over $3{,}000$ steps \\
+    \hline
+    Data seeds & Train: $42$ / Test: $43$ & Gradient clipping & Max global norm $10.0$ \\
+    \hline
+  \end{tabular}%
+  }
+\end{table}
+
+\subsubsubsection{(c) Quantitative Results, Learned Density, and Latent Space}
+
+After $3{,}000$ training steps, the baseline model with $K = 8$ achieved an average NLL of $1.3328$~nats on the training set and \textbf{$1.3501$~nats on the evaluation set}. As shown in Figure~\ref{fig:moons-loss}, the loss started around $2.84$~nats at the beginning of training and decreased smoothly throughout optimization, with fluctuations diminishing in the final steps alongside the decaying learning rate.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.96\textwidth]{images/q1/moons_training_loss.png}
+  \caption{Training loss curve (NLL in nats per sample) and cosine learning rate schedule over $3{,}000$ steps for the baseline $K = 8$ model.}
+  \label{fig:moons-loss}
+\end{figure}
+
+Figure~\ref{fig:moons-density} displays the learned probability density $p_X(x)$ and its log-density $\log p_X(x)$ over the standardized input space. To verify normalization of the learned density, numerical integration over the square grid $[-2.5, 2.5]^2$ was performed, yielding $\iint p_X(x)\,dx_1\,dx_2 = 1.0000$. The plots accurately capture the overall geometry of the two moons; however, a thin low-density bridge remains visible between the two crescents. This behavior is consistent with the continuity of the invertible mapping, indicating that the learned density does not drop strictly to zero between the two disconnected components.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.96\textwidth]{images/q1/moons_density.png}
+  \caption{Learned probability density $p_X(x)$ with numerical integral equal to $1.000$ (left) and log-density overlaid with real test samples (right).}
+  \label{fig:moons-density}
+\end{figure}
+
+The left panel of Figure~\ref{fig:moons-samples-latent} shows $5{,}000$ generated samples obtained via $x = f_\theta^{-1}(z)$ alongside the real test data, demonstrating close agreement with the overall test distribution. The right panel plots the encoded latent codes of the training data, $z = f_\theta(x_{\text{train}})$, colored by moon class label. Their empirical mean is $[0.0014, -0.0025]$ and their standard deviation is $[0.9940, 0.9936]$, closely matching the zero mean and unit standard deviation of the standard normal distribution $\mathcal{N}(0, I_2)$. In the plot, the encoded latent points align well with the $1\sigma$, $2\sigma$, and $3\sigma$ contours of $\mathcal{N}(0, I_2)$.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.96\textwidth]{images/q1/moons_samples_latent.png}
+  \caption{Comparison of generated samples against real test data (left) and distribution of encoded training latent codes $z = f_\theta(x)$ compared with $\mathcal{N}(0, I_2)$ contours (right).}
+  \label{fig:moons-samples-latent}
+\end{figure}
+
+\subsubsubsection{(d) Analytical Experiments: Effect of Network Depth and Mask Alternation}
+
+\paragraph{1) Network Depth Comparison ($K \in \{1, 2, 4, 8, 16\}$):}
+To investigate how the number of coupling layers affects performance, five models with different depths were trained under identical settings. Quantitative results are presented in Table~\ref{tab:moons-depth}, and the Test NLL curve alongside the learned densities across depths is shown in Figure~\ref{fig:moons-depth}.
+
+\begin{table}[H]
+  \centering
+  \caption{Quantitative comparison of network depth ($K$) and removing mask alternation on the Two Moons dataset after $3{,}000$ training steps.}
+  \label{tab:moons-depth}
+  \resizebox{0.96\textwidth}{!}{%
+  \begin{tabular}{|c|l|r|c|c|}
+    \hline
+    \rowcolor{dgmLight}
+    \textbf{Depth ($K$)} & \textbf{Mask Policy} & \textbf{Parameters} & \textbf{Train NLL (nat)} & \textbf{Test NLL (nat)} \\
+    \hline
+    $1$ & Alternating ($[0,1]$) & $67{,}338$ & $2.4961$ & $2.4964$ \\
+    $2$ & Alternating & $134{,}676$ & $1.9845$ & $1.9875$ \\
+    $4$ & Alternating & $269{,}352$ & $1.5204$ & $1.5330$ \\
+    $8$ & Alternating (Baseline) & $538{,}704$ & $1.3328$ & $\mathbf{1.3501}$ \\
+    $16$ & Alternating & $1{,}077{,}408$ & $1.3144$ & $\mathbf{1.3302}$ \\
+    \hline
+    $8$ & Fixed $[0,1]$ (No Alternation) & $538{,}704$ & $2.4810$ & $2.4823$ \\
+    \hline
+  \end{tabular}%
+  }
+\end{table}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.98\textwidth]{images/q1/moons_depth_comparison.png}
+  \caption{Training and evaluation NLL versus depth $K$ (top) and visual comparison of learned densities for $K \in \{1, 2, 4, 8, 16\}$ (bottom).}
+  \label{fig:moons-depth}
+\end{figure}
+
+\begin{itemize}
+  \item \textbf{Why is a single layer ($K = 1$) insufficient?}
+  When mapping data from input space $X$ to latent space $Z$, the goal is to transform the data distribution into the standard normal distribution $\mathcal{N}(0, I)$. However, each Affine Coupling layer modifies only a subset of coordinates while leaving the rest untouched. For example, with mask $[0, 1]$, the second coordinate remains fixed:
+  \[
+  z_2 = x_2, \qquad z_1 = x_1 e^{s(x_2)} + t(x_2).
+  \]
+  Because $x_2$ passes unchanged into latent space, its marginal distribution would already have to be standard normal. Furthermore, the implied conditional distribution $p_X(x_1 \mid x_2)$ is strictly Gaussian and unimodal, since the transformation of the first coordinate is merely an affine scaling and shift conditioned on $x_2$. Therefore, a single layer has severely restricted expressiveness and cannot capture the curved, multimodal structure of the two moons—as reflected in its high evaluation loss of $\mathrm{Test~NLL} = 2.4964$~nats.
+
+  \item \textbf{Does increasing depth continue to help beyond a certain point?}
+  As the number of layers increases from $K = 1$ to $K = 8$, the Test NLL drops substantially:
+  \[
+  2.4964 \to 1.9875 \to 1.5330 \to 1.3501.
+  \]
+  This demonstrates that composing multiple alternating transformations enables the model to progressively capture more intricate data geometry. However, moving from $K = 8$ to $K = 16$ doubles the parameter count to over one million while improving Test NLL by only $0.0199$~nats. Thus, the $8$-layer model already captures most of the two-moons structure, and further increasing depth yields diminishing returns. The irreducible observation noise ($\text{noise} = 0.06$) and the topological constraints of continuous invertible mappings also contribute to the remaining gap.
+\end{itemize}
+
+\paragraph{2) Comparison of Fixed Mask $[0, 1]$ vs.\ Alternating Masks:}
+In this experiment, all $8$ layers use the same fixed mask $[0, 1]$, removing mask alternation. As shown in Table~\ref{tab:moons-depth} and Figure~\ref{fig:moons-nonalt}, Test NLL degrades sharply from $1.3501$~nats (with alternating masks) to $2.4823$~nats—virtually identical to the single-layer $K = 1$ model. The learned density and generated samples in Figure~\ref{fig:moons-nonalt} confirm that the fixed-mask model fails to reconstruct the two crescents and instead produces a density resembling a Gaussian cloud stretched along $x_1$.
+
+The reason is that keeping the mask fixed at $[0, 1]$ leaves the second coordinate ($x_2$) completely invariant across all layers, i.e., $z_2 = x_2$. Every layer only transforms $x_1$ as a function of the unchanged $x_2$, so even with multiple layers the fundamental limitation of a single layer persists. Specifically, composing $K$ such layers collapses into a single effective affine transformation conditioned on $x_2$:
+\[
+z_1 = \Bigl(\prod_{k=1}^{K} e^{s_k(x_2)}\Bigr) x_1 + \tilde{t}_{\text{eff}}(x_2) = e^{\sum_{k=1}^{K} s_k(x_2)} x_1 + \tilde{t}_{\text{eff}}(x_2).
+\]
+Consequently, adding depth alone grants no capability to transform the frozen coordinate, leaving the model's expressiveness severely limited. In contrast, alternating masks allow every coordinate to be updated across successive layers so each transformation builds upon the output of the preceding layer. Mask alternation is therefore essential for expressive density modeling of complex data structures.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.98\textwidth]{images/q1/moons_non_alternating.png}
+  \caption{Learned density (left), generated samples compared with real data (middle), and performance drop relative to alternating masks (right) for the $K = 8$ model with fixed mask $[0, 1]$.}
+  \label{fig:moons-nonalt}
+\end{figure}
+
+
+\subsubsection{Subsection 2: Training and Evaluating Multi-Scale Real NVP on MNIST}
+
+\subsubsubsection{(a) Data Preparation, Dequantization, and Logit Transform}
+
+The standard MNIST training split of $60{,}000$ images ($28 \times 28$) was partitioned using a fixed seed ($\text{seed} = 42$) into $55{,}000$ training images and $5{,}000$ validation images. The validation split is used exclusively for selecting the best checkpoint, while the standard test split of $10{,}000$ images is reserved strictly for final evaluation.
+
+Since pixel intensities are discrete integers $k \in \{0, \dots, 255\}$, uniform dequantization is first applied to map inputs into a continuous domain, followed by an invertible logit transform with smoothing factor $\alpha = 0.05$:
+\[
+x = \frac{k + u}{256} \in [0, 1)^D, \quad u \sim U[0, 1),
+\qquad
+p_i = \alpha + (1 - 2\alpha)x_i,
+\qquad
+y_i = \log\frac{p_i}{1 - p_i}.
+\]
+Because the logit transform alters the probability density, its Jacobian log-determinant must be included in the exact log-likelihood:
+\[
+\log p_X(x) = \log p_Y(y) + \sum_{i=1}^{784} \log\left|\frac{\partial y_i}{\partial x_i}\right|
+= \log p_Y(y) + \sum_{i=1}^{784} \log\frac{1 - 2\alpha}{p_i(1 - p_i)}.
+\]
+To visualize generated images, the inverse logit transform $\hat{x} = \operatorname{clip}\!\bigl(\frac{\sigma(y) - \alpha}{1 - 2\alpha},\, 0,\, 1\bigr)$ is applied. The Bits Per Dimension (BPD) metric for $D = 28 \times 28 = 784$ is computed as:
+\[
+\text{BPD}(x) = \frac{-\log p_X(x)}{D \ln 2} + 8.
+\]
+
+\subsubsubsection{(b) Model Components and Multi-Scale Architecture}
+
+The multi-scale Real NVP architecture is depicted in Figure~\ref{fig:mnist-arch}, and the tensor shapes and layer progression are detailed in Table~\ref{tab:mnist-arch}. Its core building blocks are implemented as follows:
+\begin{enumerate}
+  \item \textbf{Squeeze and Unsqueeze Layers:} The squeeze operation rearranges each $2 \times 2$ spatial block into four channels without changing the total number of elements: $(C, H, W) \leftrightarrow (4C, H/2, W/2)$. Because this operation is purely a permutation of entries, it is volume-preserving ($\log|\det J| = 0$). Unit testing confirmed that $\mathrm{Unsqueeze}(\mathrm{Squeeze}(x))$ recovers the input with exact $0.0$ error (bitwise equality).
+
+  \item \textbf{Checkerboard and Channel-wise Masks:} In a checkerboard mask, the mask entry at spatial position $(i, j)$ equals $1$ whenever $(i + j) \bmod 2$ matches the chosen parity for that layer. In a channel-wise mask, either the first or second half of the channels is kept fixed. Mask parities alternate across consecutive layers so that all dimensions are eventually updated.
+
+  \item \textbf{ResNet Subnetworks for $s$ and $t$:} The $\tilde{s}$ and $\tilde{t}$ networks are implemented as two independent convolutional ResNets, with no bias terms in any convolution. Each subnetwork starts with a $3 \times 3$ convolution mapping $C$ input channels to $64$ channels (with neither normalization nor activation), followed by two residual blocks of the form:
+  \[
+  h = \text{ReLU}(\text{IN}(\text{conv}_1(x))),
+  \qquad
+  \text{out} = \text{ReLU}(\text{IN}(\text{conv}_2(h)) + x),
+  \]
+  using \texttt{InstanceNorm2d(64, affine=False)}, and finishes with a $3 \times 3$ convolution mapping $64$ channels back to $C$ channels. The stabilization parameters $a_s, a_t, b_t$ have shape $(1, C, H, W)$ and are initialized to zero, so each coupling layer begins as the identity transformation without altering PyTorch's default weight initialization.
+
+  \item \textbf{FlowBatchNorm2d Layer:} A \texttt{FlowBatchNorm2d} layer follows every coupling layer. With learnable parameters $\gamma_c, \beta_c$ (both initialized to zero) and $\varepsilon = 10^{-5}$, it performs:
+  \[
+  y = e^{\gamma_c}\frac{x - \mu_c}{\sqrt{\sigma_c^2 + \varepsilon}} + \beta_c,
+  \qquad
+  \log\left|\det J_{\text{BN}}\right| = H W \sum_{c=1}^{C} \left(\gamma_c - \frac{1}{2}\log(\sigma_c^2 + \varepsilon)\right).
+  \]
+  During training, per-batch means and variances are computed with denominator $N = \text{Batch} \times H \times W$. Running statistics are initialized from the first batch and updated from the second step onward with $\text{momentum} = 0.05$. During evaluation and inverse sampling, the running statistics are used.
+\end{enumerate}
+
+\begin{figure}[H]
+  \centering
+  \resizebox{\textwidth}{!}{%
+  \begin{tikzpicture}[
+      >=stealth,
+      font=\footnotesize,
+      node distance=0.6cm,
+      io/.style={rectangle, draw=blue!70!black, fill=blue!8, rounded corners=4pt, thick, align=center, inner sep=5pt, minimum height=10mm},
+      block/.style={rectangle, draw=dgmAccent, fill=dgmLight, rounded corners=4pt, thick, align=center, inner sep=5pt, minimum height=10mm},
+      squeeze/.style={rectangle, draw=teal!80!black, fill=teal!10, rounded corners=4pt, thick, align=center, inner sep=5pt, minimum height=10mm},
+      latent/.style={rectangle, draw=orange!80!black, fill=orange!12, rounded corners=4pt, thick, align=center, inner sep=5pt, minimum height=10mm}
+  ]
+
+  % Top row: Scale 1
+  \node[io] (y) {\textbf{Transformed Input}\\$\mathbf{y} \in \mathbb{R}^{1 \times 28 \times 28}$};
+  \node[block, right=0.55cm of y] (s1chk) {\textbf{Scale 1: Checkerboard}\\$3 \times (\text{Coupling}+\text{FlowBN})$\\$1 \times 28 \times 28$};
+  \node[squeeze, right=0.55cm of s1chk] (sq1) {\textbf{Squeeze}\\$1\times 28\times 28$\\$\to 4\times 14\times 14$};
+  \node[block, right=0.55cm of sq1] (s1chn) {\textbf{Scale 1: Channel-wise}\\$3 \times (\text{Coupling}+\text{FlowBN})$\\$4 \times 14 \times 14$};
+  \node[squeeze, right=0.55cm of s1chn] (sp1) {\textbf{Factor-out}\\$\text{Chunk}(2)$};
+  \node[latent, above=0.65cm of sp1] (z1) {$\mathbf{z}_1 \in \mathbb{R}^{2\times 14\times 14}$\\($392$ dims)};
+
+  \draw[->, very thick, dgmAccent] (y) -- (s1chk);
+  \draw[->, very thick, dgmAccent] (s1chk) -- (sq1);
+  \draw[->, very thick, dgmAccent] (sq1) -- (s1chn);
+  \draw[->, very thick, dgmAccent] (s1chn) -- (sp1);
+  \draw[->, very thick, orange!80!black] (sp1) -- (z1);
+
+  % Bottom row: Scale 2 + Final Stage
+  \node[block, below=2.30cm of s1chk] (s2chk) {\textbf{Scale 2: Checkerboard}\\$3 \times (\text{Coupling}+\text{FlowBN})$\\$2 \times 14 \times 14$};
+  \node[squeeze, right=0.55cm of s2chk] (sq2) {\textbf{Squeeze}\\$2\times 14\times 14$\\$\to 8\times 7\times 7$};
+  \node[block, right=0.55cm of sq2] (s2chn) {\textbf{Scale 2: Channel-wise}\\$3 \times (\text{Coupling}+\text{FlowBN})$\\$8 \times 7 \times 7$};
+  \node[squeeze, right=0.55cm of s2chn] (sp2) {\textbf{Factor-out}\\$\text{Chunk}(2)$};
+  \node[latent, above=0.55cm of sp2] (z2) {$\mathbf{z}_2 \in \mathbb{R}^{4\times 7\times 7}$\\($196$ dims)};
+  \node[block, right=0.55cm of sp2] (fin) {\textbf{Final Stage: Checkerboard}\\$4 \times (\text{Coupling}+\text{FlowBN})$\\$4 \times 7 \times 7$};
+  \node[latent, right=0.55cm of fin] (z3) {$\mathbf{z}_3 \in \mathbb{R}^{4\times 7\times 7}$\\($196$ dims)};
+
+  \draw[->, very thick, dgmAccent] (sp1.south) -- ++(0,-0.40) -| (s2chk.north);
+  \draw[->, very thick, dgmAccent] (s2chk) -- (sq2);
+  \draw[->, very thick, dgmAccent] (sq2) -- (s2chn);
+  \draw[->, very thick, dgmAccent] (s2chn) -- (sp2);
+  \draw[->, very thick, orange!80!black] (sp2) -- (z2);
+  \draw[->, very thick, dgmAccent] (sp2) -- (fin);
+  \draw[->, very thick, orange!80!black] (fin) -- (z3);
+
+  \node[io, below=0.85cm of fin, xshift=-1.6cm] (zcat) {\textbf{Full Latent Space:} $\mathbf{z} = \mathrm{concat}(\mathbf{z}_1, \mathbf{z}_2, \mathbf{z}_3) \in \mathbb{R}^{784} \sim \mathcal{N}(\mathbf{0}, \mathbf{I}_{784})$};
+  \draw[->, thick, dashed, orange!80!black] (z3.south) |- (zcat.east);
+
+  \end{tikzpicture}%
+  }
+  \caption{Multi-scale Real NVP architecture diagram for MNIST. Two factor-out stages and one final stage yield a total latent dimensionality of $392 + 196 + 196 = 784$.}
+  \label{fig:mnist-arch}
+\end{figure}
+
+To verify invertibility, the full model containing $\mathbf{4{,}882{,}778}$ parameters was tested in evaluation mode. In double precision (\texttt{float64}), the cycle-consistency reconstruction error was $7.99 \times 10^{-15}$ and the log-determinant discrepancy was $1.14 \times 10^{-13}$. In single precision (\texttt{float32}), used during training, the mean cycle-consistency error across all 16 composite layers was $1.01 \times 10^{-4}$.
+
+\begin{table}[H]
+  \centering
+  \caption{Layer structure and tensor dimensions in the multi-scale Real NVP architecture for MNIST ($D = 784$).}
+  \label{tab:mnist-arch}
+  \resizebox{\textwidth}{!}{%
+  \begin{tabular}{|l|c|c|c|l|}
+    \hline
+    \rowcolor{dgmLight}
+    \textbf{Stage} & \textbf{Mask Type \& Layer Count} & \textbf{Tensor Shape} & \textbf{Factor-out Dim} & \textbf{Notes} \\
+    \hline
+    Preprocessing & Dequantize + Logit ($\alpha = 0.05$) & $1 \times 28 \times 28$ & --- & Uniform dequantization and mapping to $\mathbb{R}^{784}$ \\
+    \hline
+    Scale 1 (Part 1) & $3 \times$ Checkerboard Coupling + FlowBN & $1 \times 28 \times 28$ & --- & Alternating parities $0, 1, 0$ \\
+    Squeeze 1 & Spatial-to-channel reshape & $4 \times 14 \times 14$ & --- & Rearranges $2\times 2$ blocks ($\log|\det|=0$) \\
+    Scale 1 (Part 2) & $3 \times$ Channel Coupling + FlowBN & $4 \times 14 \times 14$ & $z_1: 2 \times 14 \times 14$ ($392$) & Second half of channels factored out \\
+    \hline
+    Scale 2 (Part 1) & $3 \times$ Checkerboard Coupling + FlowBN & $2 \times 14 \times 14$ & --- & Applied to the remaining $2$ channels \\
+    Squeeze 2 & Spatial-to-channel reshape & $8 \times 7 \times 7$ & --- & Rearranges $2\times 2$ blocks ($\log|\det|=0$) \\
+    Scale 2 (Part 2) & $3 \times$ Channel Coupling + FlowBN & $8 \times 7 \times 7$ & $z_2: 4 \times 7 \times 7$ ($196$) & Second half of channels factored out \\
+    \hline
+    Final Stage & $4 \times$ Checkerboard Coupling + FlowBN & $4 \times 7 \times 7$ & $z_3: 4 \times 7 \times 7$ ($196$) & Total dims: $392+196+196=784$ \\
+    \hline
+  \end{tabular}%
+  }
+\end{table}
+
+\subsubsubsection{(c) Baseline Model Training Setup}
+
+The baseline model was trained by minimizing BPD, augmented with an $L_2$ regularization penalty on the scale parameters $a_s$ to keep scaling factors bounded. Training was carried out for $10$ epochs using the configuration listed in Table~\ref{tab:mnist-train-cfg}:
+\[
+\mathcal{L} = \text{BPD} + \frac{\lambda}{D \ln 2} \sum_{k=1}^{16} \left\|a_s^{(k)}\right\|_2^2,
+\qquad
+\lambda = 5 \times 10^{-5}.
+\]
+
+\begin{table}[H]
+  \centering
+  \caption{Baseline training hyperparameters for Real NVP on MNIST.}
+  \label{tab:mnist-train-cfg}
+  \resizebox{\textwidth}{!}{%
+  \begin{tabular}{|l|l|l|l|}
+    \hline
+    \rowcolor{dgmLight}
+    \textbf{Hyperparameter} & \textbf{Value} & \textbf{Hyperparameter} & \textbf{Value} \\
+    \hline
+    Data split & $55{,}000$ train / $5{,}000$ val / $10{,}000$ test & Batch size & $128$ ($430$ steps/epoch) \\
+    \hline
+    Epochs & $10$ epochs ($4{,}300$ total steps) & Optimizer & Adam with peak lr $5 \times 10^{-4}$ \\
+    \hline
+    LR schedule & $500$-step linear warm-up + Cosine decay to $2\%$ & Gradient stability & Norm clipping to $10$ + non-finite skip ($0$ skipped) \\
+    \hline
+    $a_s$ regularization & $\lambda = 5 \times 10^{-5}$ & ResNet architecture & $2$ blocks, $64$ channels, \texttt{InstanceNorm(affine=False)} \\
+    \hline
+  \end{tabular}%
+  }
+\end{table}
+
+\subsubsubsection{(d) Evaluation Results, Image Generation, and Latent Interpolation}
+
+The baseline model completed all $10$ epochs cleanly with zero skipped optimization steps (\texttt{Skipped steps = 0}) in a total training time of $1190.9$ seconds. The best checkpoint was attained at epoch $10$ with a \textbf{Validation BPD of $1.5353$~bits/dim}. Evaluating this checkpoint on the $10{,}000$-image test set yielded:
+\[
+\boxed{\mathrm{Test~BPD} = 1.5345~\mathrm{bits/dim}}.
+\]
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.86\textwidth]{images/q1/mnist_bpd_curves.png}
+  \caption{Training and validation BPD curves over $10$ epochs, highlighting the best checkpoint at epoch $10$ alongside the horizontal Test BPD line at $1.5345$.}
+  \label{fig:mnist-bpd}
+\end{figure}
+
+From Figure~\ref{fig:mnist-bpd}, two notable observations emerge regarding training dynamics:
+\begin{enumerate}
+  \item The largest drop in BPD occurs during the first $3$ epochs, where Train BPD decreases from $4.7609$ to $1.8610$ and Val BPD drops from $2.9795$ to $1.7620$. From epoch $6$ onward, improvements become more gradual as both curves converge toward approximately $1.535$.
+  \item During epochs $1$ through $4$, Validation BPD is lower than Training BPD. This happens because Training BPD is averaged across all batches within the epoch—including early warm-up updates—whereas Validation BPD is evaluated at the end of each epoch using the updated weights. From epoch $5$ to $10$, the two curves nearly coincide ($1.5330$ train vs.\ $1.5353$ validation), showing no clear sign of overfitting in this run.
+\end{enumerate}
+
+Figure~\ref{fig:mnist-temps} presents $8 \times 8$ grids ($64$ generated samples) drawn at temperatures $T \in \{0.6, 0.8, 1.0\}$. Figure~\ref{fig:mnist-interp} shows linear interpolations in latent space between two pairs of test images ($3 \to 8$ and $4 \to 9$): the images are first encoded into latent space via $f_\theta$, linearly interpolated in $z$, and then decoded back to image space via $f_\theta^{-1}$.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.98\textwidth]{images/q1/mnist_samples_temp.png}
+  \caption{$64$ generated images ($8 \times 8$ grid) produced by the MNIST Real NVP model at temperatures $T = 0.6$ (left), $T = 0.8$ (middle), and $T = 1.0$ (right).}
+  \label{fig:mnist-temps}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.98\textwidth]{images/q1/mnist_interpolation.png}
+  \caption{Linear interpolation in exact latent space $z(\alpha) = (1 - \alpha)f_\theta(x_A) + \alpha f_\theta(x_B)$ decoded via $f_\theta^{-1}$ between test digit pairs $3 \to 8$ (top row) and $4 \to 9$ (bottom row).}
+  \label{fig:mnist-interp}
+\end{figure}
+
+In Figure~\ref{fig:mnist-interp}, the intermediate frames along both $3 \to 8$ and $4 \to 9$ trajectories remain recognizable digit-like shapes. Moreover, the morphological transitions occur smoothly rather than simply cross-fading pixel intensities: in the top row, the left openings of digit $3$ gradually close between $\alpha = 0.4$ and $\alpha = 0.7$ to form an $8$; in the bottom row, the upper portion of digit $4$ smoothly closes around $\alpha = 0.5$ into the top loop of digit $9$.
+
+\subsubsubsection{(e) Effect of Temperature and Learning Rate Ablation Study}
+
+\paragraph{1) Effect of Temperature ($T$) and Why Samples Differ for $T < 1$:}
+As seen in Figure~\ref{fig:mnist-temps}, lowering the sampling temperature from $T = 1.0$ to $T = 0.8$ and $T = 0.6$ makes the generated digits generally sharper and bolder, with fewer ambiguous or noisy samples. However, sample diversity decreases and digits concentrate around more canonical shapes.
+
+The underlying reason is that the model is trained under the standard normal base distribution:
+\[
+p_Z(z) = \mathcal{N}(\mathbf{0}, \mathbf{I}_D).
+\]
+Under standard sampling, latent vectors must be drawn from this exact prior. With temperature scaling, samples are instead drawn from:
+\[
+q_T(z) = \mathcal{N}(\mathbf{0}, T^2 \mathbf{I}_D).
+\]
+For $T < 1$, the variance shrinks, concentrating latent draws closer to the origin.
+
+To see the exact distributional effect, let $z = f_\theta(y)$ be the forward transformation; the true model density in transformed data space is:
+\[
+p_\theta(y) = p_Z(f_\theta(y))\left|\det J_{f_\theta}(y)\right|.
+\]
+With temperature scaling, the induced density of generated samples becomes:
+\[
+\boxed{
+\tilde{p}_T(y) = q_T(f_\theta(y))\left|\det J_{f_\theta}(y)\right|
+}.
+\]
+Thus, the learned bijection and its Jacobian remain unchanged, while the base density changes from $p_Z$ to $q_T$. Consequently, for any $T \neq 1$, the generated samples no longer come from the true model distribution $p_\theta$. Sampling at $T = 1$ draws faithfully from the learned model distribution, whereas $T < 1$ trades away diversity in favor of cleaner, higher-density digits.
+
+\paragraph{2) Three-Epoch Ablation Study: Changing Peak Learning Rate to $2 \times 10^{-3}$ vs.\ Baseline $5 \times 10^{-4}$:}
+In this ablation experiment, the peak learning rate was increased from the baseline value of $5 \times 10^{-4}$ to $2 \times 10^{-3}$. All other settings—including the $500$-step warm-up and cosine decay schedule, the $2$-block ResNet architecture, and gradient norm clipping at $10$—were kept identical. Both models were trained for $3$ epochs ($1{,}290$ steps). The results are summarized in Table~\ref{tab:mnist-ablation} and plotted in Figure~\ref{fig:mnist-ablation}.
+
+\begin{table}[H]
+  \centering
+  \caption{Three-epoch ablation study comparing peak learning rate $2 \times 10^{-3}$ against the baseline $5 \times 10^{-4}$.}
+  \label{tab:mnist-ablation}
+  \resizebox{\textwidth}{!}{%
+  \begin{tabular}{|c|c|c|c|c|}
+    \hline
+    \rowcolor{dgmLight}
+    \textbf{Epoch} & \textbf{Baseline ($5 \times 10^{-4}$) Train BPD} & \textbf{Baseline ($5 \times 10^{-4}$) Val BPD} & \textbf{Ablation ($2 \times 10^{-3}$) Train BPD} & \textbf{Ablation ($2 \times 10^{-3}$) Val BPD} \\
+    \hline
+    $1$ & $4.7588$ & $3.0123$ & $3.7218$ & $2.1247$ \\
+    $2$ & $2.3899$ & $2.0189$ & $1.7647$ & $1.6465$ \\
+    $3$ & $1.9109$ & $\mathbf{1.8661}$ & $1.5816$ & $\mathbf{1.5560}$ \\
+    \hline
+  \end{tabular}%
+  }
+\end{table}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.98\textwidth]{images/q1/mnist_ablation_lr.png}
+  \caption{Comparison of Validation BPD in the $3$-epoch ablation study (left) and Training BPD progression (right) for peak learning rates $2 \times 10^{-3}$ and $5 \times 10^{-4}$.}
+  \label{fig:mnist-ablation}
+\end{figure}
+
+According to Table~\ref{tab:mnist-ablation}, the model trained with a peak learning rate of $2 \times 10^{-3}$ reached a Validation BPD of $1.5560$ after $3$ epochs, compared to $1.8661$ for the baseline model over the same number of epochs—an improvement of $0.3101$~bits/dim that approaches the baseline's $10$-epoch result ($1.5353$).
+
+The higher learning rate enabled much faster convergence within the short training budget. Moreover, despite increasing the peak learning rate fourfold, the combination of linear warm-up and gradient clipping kept optimization stable, with zero skipped steps (\texttt{Skipped steps = 0}). Overall, in this short-horizon experiment, the higher learning rate yielded substantially better performance.
