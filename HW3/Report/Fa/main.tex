@@ -1,0 +1,37 @@
+% Compile with XeLaTeX.
+% This is the only file to compile.
+\documentclass{dgm-homework}
+
+% مشخصات هر تمرین را در این قسمت تغییر دهید.
+\DGMSetup{
+  course = {مدل‌های مولد عمیق},
+  homework = {۳},
+  instructor = {دکتر مصطفی توسلی‌پور},
+  student = {سید مانی حسینی},
+  student-id = {۸۱۰۱۰۲۵۵۲},
+  submission-date = {۱۴۰۵/۱۰/۰۴},
+  semester = {نیم‌سال اول ۱۴۰۵}
+}
+
+\begin{document}
+
+\maketitle
+\tableofcontents
+
+% برای افزودن سوال، یک پوشه و فایل جدید بسازید و اینجا اضافه کنید.
+\input{problems/question1/question1.tex}
+\input{problems/question2/question2.tex}
+
+% اگر مرجعی ندارید، این محیط را حذف کنید.
+\begin{thebibliography}{9}
+  \bibitem{Du2019EBM}
+  \lr{Y.~Du and I.~Mordatch, \emph{Implicit Generation and Modeling with Energy-Based Models}, Advances in Neural Information Processing Systems (NeurIPS), 2019.}
+
+  \bibitem{Ye2025DiffTransformer}
+  \lr{T.~Ye et al., \emph{Differential Transformer}, International Conference on Learning Representations (ICLR), 2025.}
+
+  \bibitem{Sennrich2016BPE}
+  \lr{R.~Sennrich, B.~Haddow, and A.~Birch, \emph{Neural Machine Translation of Rare Words with Subword Units}, Proceedings of the 54th Annual Meeting of the Association for Computational Linguistics (ACL), pp. 1715--1725, 2016.}
+\end{thebibliography}
+
+\end{document}

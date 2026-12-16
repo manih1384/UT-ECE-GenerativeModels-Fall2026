@@ -45,3 +45,11 @@ Thumbs.db
 .vscode/
 .idea/
 
+# Datasets & large data files
+*.jsonl
+**/data/
+
+# Submission archives
+*.zip
+
+
