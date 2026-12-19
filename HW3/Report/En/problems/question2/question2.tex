@@ -6,18 +6,301 @@
 
 \subsubsection{Subsection 1}
 
+\subsubsubsection{(a) Greedy Decoding and Probabilities of All Four Sequences}
+
+First, we compute the remaining probabilities:
+\begin{align*}
+P(B) &= 1 - P(A) = 0.40, \\
+P(B \mid A) &= 1 - P(A \mid A) = 0.45, \\
+P(A \mid B) &= 1 - P(B \mid B) = 0.05.
+\end{align*}
+
+In greedy decoding, the model picks the most likely token at each step:
+\begin{itemize}
+    \item Step 1: since $P(A) = 0.60 > P(B) = 0.40$, it picks $A$.
+    \item Step 2 (given $A$): since $P(A \mid A) = 0.55 > P(B \mid A) = 0.45$, it picks $A$ again.
+\end{itemize}
+So the greedy output is:
+\[
+\boxed{AA}
+\]
+
+The probabilities of all four sequences are:
+\begin{align*}
+P(AA) &= P(A)\,P(A \mid A) = 0.60 \times 0.55 = 0.33, \\
+P(AB) &= P(A)\,P(B \mid A) = 0.60 \times 0.45 = 0.27, \\
+P(BA) &= P(B)\,P(A \mid B) = 0.40 \times 0.05 = 0.02, \\
+P(BB) &= P(B)\,P(B \mid B) = 0.40 \times 0.95 = 0.38.
+\end{align*}
+They sum to $0.33 + 0.27 + 0.02 + 0.38 = 1$.
+
+\textbf{Why does greedy miss the most probable sequence?} The most probable sequence is actually $BB$ ($0.38 > 0.33$). Greedy only looks at the current step and does not look ahead. Because $A$ is more likely than $B$ at step $1$, greedy drops $B$ immediately and misses the very likely transition $B \to B$ (probability $0.95$).
+
+\subsubsubsection{(b) Range of $q$ for $BB$ to Be Most Probable}
+
+Let $q = P(B \mid B)$ and $P(A \mid B) = 1 - q$ (with $0 \le q \le 1$), keeping all other probabilities fixed:
+\[
+P(AA) = 0.33, \qquad
+P(AB) = 0.27, \qquad
+P(BA) = 0.40(1 - q), \qquad
+P(BB) = 0.40q.
+\]
+For $BB$ to be \textbf{strictly} more probable than the other three sequences, all three inequalities must hold:
+\begin{align*}
+0.40q > 0.33 &\implies q > \frac{0.33}{0.40} = 0.825, \\
+0.40q > 0.27 &\implies q > \frac{0.27}{0.40} = 0.675, \\
+0.40q > 0.40(1 - q) &\implies q > 0.50.
+\end{align*}
+Combining these conditions with $q \le 1$ gives:
+\[
+\boxed{0.825 < q \le 1}
+\]
+
+\textbf{What happens at the lower boundary ($q = 0.825$)?} At $q = 0.825$, we get $P(BB) = 0.40 \times 0.825 = 0.33 = P(AA)$. So $BB$ and $AA$ tie, and $BB$ is no longer strictly the most probable sequence.
+
 \subsubsection{Subsection 2}
 
+\subsubsubsection{(a) Swapping $a$ and $b$ Without Positional Information}
+
+\textbf{No, the output for token $c$ does not change.} Without positional information, self-attention is permutation-equivariant. When $[a, b, c]$ becomes $[b, a, c]$:
+\begin{itemize}
+    \item \textbf{Query of $c$:} $q_c = W_Q x_c$ does not change because vector $c$ itself is unchanged.
+    \item \textbf{Attention weights:} the scores $q_c \cdot k_a$, $q_c \cdot k_b$, and $q_c \cdot k_c$ are the exact same numbers, with only the first two swapped in order. Since softmax does not depend on element order, each token ($a$, $b$, and $c$) keeps the exact same weight.
+    \item \textbf{Weighted sum of values:} since addition is commutative,
+    \[
+    \alpha_{cb} v_b + \alpha_{ca} v_a + \alpha_{cc} v_c
+    = \alpha_{ca} v_a + \alpha_{cb} v_b + \alpha_{cc} v_c.
+    \]
+\end{itemize}
+Therefore, the output for $c$ stays exactly the same.
+
+\subsubsubsection{(b) Swapping $a$ and $b$ With Positional Vectors}
+
+When positional vectors ($p_1, p_2, p_3$) are added to each token, swapping $a$ and $b$ moves $a$ from position $1$ to position $2$. Thus, the input of token $a$ changes from $e_a + p_1$ to $e_a + p_2$ (and $b$ changes from $e_b + p_2$ to $e_b + p_1$).
+
+\textbf{Why can the output for $c$ change now?} Token $c$ stays at position $3$, so $q_c = W_Q(e_c + p_3)$ does not change. However, the keys and values of the first two tokens change ($k'_a = W_K(e_a + p_2) \neq k_a$ and $v'_a = W_V(e_a + p_2) \neq v_a$, and similarly for $b$). As a result, the dot products $q_c \cdot k'_a$ and $q_c \cdot k'_b$, the softmax denominator (all three attention weights, including $\alpha_{cc}$), and the value vectors can all change, so the output for $c$ can change too.
+
 \subsubsection{Subsection 3}
+
+\subsubsubsection{(a) Mean and Variance of $q \cdot k$ and Effect of Scaling by $\sqrt{d}$}
+
+Given $q, k \in \mathbb{R}^d$ with independent components of mean $0$ and variance $1$:
+\[
+q \cdot k = \sum_{i=1}^{d} q_i k_i.
+\]
+For the mean:
+\[
+\mathbb{E}[q \cdot k]
+= \sum_{i=1}^{d} \mathbb{E}[q_i]\,\mathbb{E}[k_i]
+= \sum_{i=1}^{d} 0 \times 0 = 0.
+\]
+For the variance of each term:
+\[
+\mathrm{Var}(q_i k_i)
+= \mathbb{E}[q_i^2 k_i^2] - \big(\mathbb{E}[q_i k_i]\big)^2
+= \mathbb{E}[q_i^2]\,\mathbb{E}[k_i^2] - 0
+= 1 \times 1 = 1.
+\]
+Since the terms are independent, variances add:
+\[
+\boxed{\mathbb{E}[q \cdot k] = 0, \qquad \mathrm{Var}(q \cdot k) = d.}
+\]
+After dividing by $\sqrt{d}$, the variance is scaled by $\frac{1}{d}$:
+\[
+\boxed{\mathrm{Var}\!\left(\frac{q \cdot k}{\sqrt{d}}\right) = \frac{1}{d}\,\mathrm{Var}(q \cdot k) = \frac{d}{d} = 1.}
+\]
+
+\subsubsubsection{(b) Repeating Each Vector Four Times}
+
+Let $s_1 = \frac{q \cdot k_1}{\sqrt{d}}$ and $s_2 = \frac{q \cdot k_2}{\sqrt{d}}$. Since the first key has weight $0.75$:
+\[
+\frac{e^{s_1}}{e^{s_1} + e^{s_2}} = \frac{1}{1 + e^{-(s_1 - s_2)}} = 0.75 = \frac{3}{4}
+\implies e^{-(s_1 - s_2)} = \frac{1}{3}
+\implies e^{s_1 - s_2} = 3.
+\]
+When each vector is repeated four times ($\tilde{q}, \tilde{k}_1, \tilde{k}_2 \in \mathbb{R}^{4d}$), the dot product scales by $4$ ($\tilde{q} \cdot \tilde{k}_j = 4\,q \cdot k_j$). Dividing by $\sqrt{4d} = 2\sqrt{d}$ gives:
+\[
+\tilde{s}_j = \frac{4(q \cdot k_j)}{2\sqrt{d}} = 2\,\frac{q \cdot k_j}{\sqrt{d}} = 2 s_j.
+\]
+Therefore, the new weight of the first key is:
+\[
+\frac{1}{1 + e^{-(\tilde{s}_1 - \tilde{s}_2)}}
+= \frac{1}{1 + e^{-2(s_1 - s_2)}}
+= \frac{1}{1 + 3^{-2}}
+= \frac{1}{1 + \frac{1}{9}}
+= \boxed{\frac{9}{10} = 0.90.}
+\]
+
+\textbf{Which assumption from part (a) no longer holds?} The \textbf{independence of components} no longer holds, because the four copies are identical and perfectly correlated. Consequently, the variance grows by $4^2 = 16$ instead of $4$, so dividing by $\sqrt{4d}$ (which only divides variance by $4$) is no longer enough to keep the variance at $1$.
+
 
 \subsection{Part 2: Implementation Questions}
 
 \subsubsection{Text Tokenization}
 
+In Algorithm~1 of BPE~\cite{Sennrich2016BPE}, all words are first split into base units (bytes here). Then, at each step, the \textbf{most frequent adjacent pair} across the training corpus is found and merged into a new single token. This repeats until the target vocabulary size is reached or no pair meets the minimum frequency.
+
+\textbf{Simple example:} Suppose the training corpus contains \texttt{low} ($5$ times) and \texttt{lower} ($2$ times). After splitting into characters, the pairs \texttt{(l, o)} and \texttt{(o, w)} each occur $7$ times. BPE merges these frequent pairs step by step (\texttt{lo}, then \texttt{low}) so common words become single tokens.
+
+\textbf{Benefit of a small vocabulary:} Every token adds one row to both the embedding matrix and the output projection (\texttt{lm\_head}). A small vocabulary therefore significantly reduces the number of parameters and computation cost.
+
+\textbf{Unseen city names:} In byte-level BPE, the initial alphabet contains all $256$ possible byte values. Thus there is never an ``unknown'' token: an unseen city name is simply broken down into smaller subword pieces or individual bytes.
+
 \subsubsection{Subsection 1: Building the Tokenizer and Implementing Attention}
+
+A shared ByteLevel BPE tokenizer was trained on all $393{,}216$ training examples (context followed by both questions and gold answers) with \texttt{add\_prefix\_space=True}, the $256$-byte initial alphabet, maximum vocabulary size $768$, and minimum frequency $2$. The final vocabulary size reached \textbf{$563$ tokens} (stopping before $768$ because no more pairs appeared at least twice).
+
+\begin{itemize}
+    \item \textbf{Phrase \texttt{record rome 41 .}:} encoded into $4$ tokens (Figure~\ref{fig:q2-tokenizer}): \texttt{[\_record, \_rome, \_41, \_.]} with IDs \texttt{[263, 343, 351, 256]}.
+    \item \textbf{Cities and codes check:} all \textbf{$64/64$} city names and all \textbf{$64/64$} codes in the training data map to exactly \textbf{one token} each.
+    \item \textbf{Unseen city name:} \texttt{tehran} (absent from training data) splits into \textbf{$5$ subword/byte tokens}, \texttt{[\_t, e, h, r, an]}, with IDs \texttt{[291, 68, 71, 81, 287]} (Figure~\ref{fig:q2-tokenizer}). As additional examples, \texttt{isfahan} and \texttt{zurich} split into $6$ tokens and \texttt{vancouver} into $7$ tokens.
+\end{itemize}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.92\textwidth]{images/q2/tokenizer_example.png}
+    \caption{Tokenization of the seen phrase \texttt{record rome 41 .} ($4$ tokens) versus the unseen city \texttt{tehran} ($5$ tokens). The symbol \texttt{\_} marks the leading space in ByteLevel BPE.}
+    \label{fig:q2-tokenizer}
+\end{figure}
+
+The decoder consists of $3$ blocks with width $128$, Pre-RMSNorm ($\epsilon = 10^{-6}$), SwiGLU FFN intermediate width $352$, and RoPE ($\theta = 10000$) on $Q$ and $K$. Causal scaled dot-product attention is implemented manually so each token can only attend to itself and earlier tokens:
+\begin{itemize}
+    \item Standard model: $4$ heads with $d_q = d_k = d_v = 32$, totaling \textbf{$747{,}136$ parameters}.
+    \item Differential model~\cite{Ye2025DiffTransformer}: $2$ heads ($4$ attention maps, $d_q = d_k = 32$, $d_v = 64$), computing $D = A_1 - \lambda A_2$ and output $(1 - \lambda_{\mathrm{init}})\,\mathrm{RMSNorm}(DV)$ with layer $\lambda_{\mathrm{init}} = [0.2000, 0.3555, 0.4707]$, totaling \textbf{$747{,}712$ parameters} (only $576$ extra parameters for the $\lambda$ vectors and per-head RMSNorm scales).
+\end{itemize}
 
 \subsubsection{Subsection 2: Training and Evaluating the Models}
 
+\textbf{Pre-training prediction:} Yes, in general we expect a model that attends less to other cities (distractors) and focuses more on the target city to retrieve both codes accurately more often, since other cities act as irrelevant noise.
+
+Both models were trained for seeds $44$ and $46$ with identical initial weights on all $30$ shared tensors (including the embedding) and identical batch order for $20{,}000$ steps, batch size $64$ (sampled from groups of $4, 8, 16,$ or $24$ cities), and AdamW ($\mathrm{lr}_{\max}=4\times 10^{-4}$, $\mathrm{lr}_{\min}=4\times 10^{-5}$, $\beta=(0.9, 0.95)$, weight decay $0.01$, $200$-step linear warmup + cosine decay).
+
+Training and validation curves (evaluated every $5{,}000$ steps) are shown in Figure~\ref{fig:q2-train-curves}. Final test metrics ($1{,}024$ samples and $2{,}048$ questions using step-$20{,}000$ weights) are given in Table~\ref{tab:q2-test-summary} and Figure~\ref{fig:q2-test-comp}.
+
+\begin{table}[H]
+    \centering
+    \caption{Final test evaluation at step $20{,}000$ (random answer accuracy: $4.17\%$)}
+    \label{tab:q2-test-summary}
+    {\small\setlength{\tabcolsep}{6pt}
+    \begin{tabular}{cccccc}
+        \toprule
+        \textbf{Seed} & \textbf{Model} & \textbf{Test Loss} & \textbf{Answer Acc.} & \textbf{Sample Acc.} & \textbf{Other-City Share} \\
+        \midrule
+        44 & Standard & $2.17 \times 10^{-8}$ & $100.00\%$ & $100.00\%$ & $5.92\%$ \\
+        44 & Differential & $2.81 \times 10^{-8}$ & $100.00\%$ & $100.00\%$ & $25.72\%$ \\
+        \midrule
+        46 & Standard & $1.52 \times 10^{-8}$ & $100.00\%$ & $100.00\%$ & $58.56\%$ \\
+        46 & Differential & $2.57 \times 10^{-8}$ & $100.00\%$ & $100.00\%$ & $86.12\%$ \\
+        \bottomrule
+    \end{tabular}}
+\end{table}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.98\textwidth]{images/q2/training_curves.png}
+    \caption{Training loss, validation loss, validation sample accuracy, and validation other-city attention share over $20{,}000$ steps.}
+    \label{fig:q2-train-curves}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.98\textwidth]{images/q2/test_comparison.png}
+    \caption{Test answer accuracy, sample accuracy, and other-city attention share for both models and both seeds.}
+    \label{fig:q2-test-comp}
+\end{figure}
+
 \subsubsection{Subsection 3: Results Analysis}
 
-\subsubsection{Subsection 4: Swapping Codes (Bonus)}
+\textbf{Per-seed comparison:}
+\begin{itemize}
+    \item For \textbf{seed $44$}, the Standard model had a much lower other-city attention share ($5.92\%$ vs.\ $25.72\%$).
+    \item For \textbf{seed $46$}, the Standard model again had a lower other-city attention share ($58.56\%$ vs.\ $86.12\%$).
+    \item Nevertheless, on both seeds, \textbf{both models achieved $100.00\%$ answer accuracy and $100.00\%$ sample accuracy} (so neither beat the other in final accuracy; however, Figure~\ref{fig:q2-train-curves} shows that Differential converged faster, already reaching $100.00\%$ validation accuracy at step $5{,}000$).
+\end{itemize}
+
+This shows that a higher measured other-city share in the \textbf{last layer} does not necessarily imply lower accuracy, for two simple reasons: first, with $3$ layers, the model can retrieve the target code in earlier layers and spread attention more broadly in the last layer (as seen in seed $46$). Second, in Differential attention, $D = A_1 - \lambda A_2$ can take \textbf{negative} values; taking the absolute value $|D|$ counts even negative distractor weights positively in the numerator and denominator.
+
+\textbf{First test sample:} Table~\ref{tab:q2-sample0} shows the gold answers next to all four models' predictions.
+
+\begin{table}[H]
+    \centering
+    \caption{Gold answers and model predictions on the first test sample}
+    \label{tab:q2-sample0}
+    {\small\setlength{\tabcolsep}{6pt}
+    \begin{tabular}{ccccccc}
+        \toprule
+        \textbf{Question} & \textbf{Target City} & \textbf{Gold} & \textbf{Std (44)} & \textbf{Diff (44)} & \textbf{Std (46)} & \textbf{Diff (46)} \\
+        \midrule
+        First & \texttt{seoul} & $27$ & $27$ & $27$ & $27$ & $27$ \\
+        Second & \texttt{muscat} & $57$ & $57$ & $57$ & $57$ & $57$ \\
+        \bottomrule
+    \end{tabular}}
+\end{table}
+
+Last-layer attention maps for both seed-$44$ models on Question~$1$ (\texttt{seoul}) are shown in Figure~\ref{fig:q2-attn-heatmaps}.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.98\textwidth]{images/q2/attention_heatmaps_q1.png}
+    \caption{Last-layer attention over the $24$ cities for Question~$1$ of test sample $0$ (target: \texttt{seoul} in red; chosen distractor: \texttt{verona} in green).}
+    \label{fig:q2-attn-heatmaps}
+\end{figure}
+
+\textbf{Subtraction analysis in Differential (seed $44$, last layer, $\lambda = 0.3755$):} For Question~$1$, we select \textbf{head $0$} and the distractor city \texttt{verona} (code $67$, index $14$). The signed sums of its $4$ token weights (alongside the target city \texttt{seoul} for reference) are given in Table~\ref{tab:q2-diff-nums} and Figure~\ref{fig:q2-diff-sub}.
+
+\begin{table}[H]
+    \centering
+    \caption{Signed sum of $4$ token weights in head $0$ of the last Differential layer (seed $44$, $\lambda = 0.3755$)}
+    \label{tab:q2-diff-nums}
+    \begin{tabular}{lccc}
+        \toprule
+        \textbf{City} & $A_1$ & $\lambda A_2$ & $D = A_1 - \lambda A_2$ \\
+        \midrule
+        \texttt{verona} (distractor) & $+0.0021$ & $+0.0255$ & $-0.0235$ \\
+        \texttt{seoul} (target) & $+0.8987$ & $+0.0214$ & $+0.8773$ \\
+        \bottomrule
+    \end{tabular}
+\end{table}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.92\textwidth]{images/q2/diff_subtraction_breakdown.png}
+    \caption{Signed sums of token weights in $A_1$, $\lambda A_2$, and $D$ for distractor \texttt{verona} and target \texttt{seoul} in head $0$ of the last layer.}
+    \label{fig:q2-diff-sub}
+\end{figure}
+
+For the distractor \texttt{verona}, the weight in $A_1$ is very small ($+0.0021$) while $\lambda A_2$ is larger ($+0.0255$), so subtracting flipped the final weight to a \textbf{negative} value ($-0.0235$). For the target \texttt{seoul}, $A_1$ is very large ($+0.8987$), and subtracting $+0.0214$ barely changed it ($+0.8773$). Thus, subtraction preserves the target city's strong positive weight while flipping the distractor weight negative---and these negative entries inflate the $|D|$-based other-city share in Table~\ref{tab:q2-test-summary}.
+
+\subsubsection{Subsection 4: Swapping Codes}
+
+This bonus experiment was run for \textbf{seed $44$}.
+
+\textbf{Prediction before running:} If we swap $41$ and $18$ in the Rome/Oslo example, a model that truly reads the code from context should change its answer for Rome to $18$ and for Oslo to $41$.
+
+After swapping only the codes of the two queried cities in all $1{,}024$ test samples ($0$ same-code pairs), both models were re-evaluated without retraining. Results appear in Table~\ref{tab:q2-swap} and Figure~\ref{fig:q2-swap}.
+
+\begin{table}[H]
+    \centering
+    \caption{Code-swapping test results for seed $44$}
+    \label{tab:q2-swap}
+    {\small\setlength{\tabcolsep}{5pt}
+    \begin{tabular}{lcccc}
+        \toprule
+        \textbf{Model} & \textbf{Orig.\ Ans.\ Acc.} & \textbf{Answers Changed} & \textbf{Swap Ans.\ Acc.} & \textbf{Swap Sample Acc.} \\
+        \midrule
+        Standard (44) & $100.00\%$ & $100.00\%$ & $100.00\%$ & $100.00\%$ \\
+        Differential (44) & $100.00\%$ & $100.00\%$ & $100.00\%$ & $100.00\%$ \\
+        \bottomrule
+    \end{tabular}}
+\end{table}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.80\textwidth]{images/q2/code_swap_comparison.png}
+    \caption{Original accuracy, swapped accuracy, and percentage of changed answers for seed $44$.}
+    \label{fig:q2-swap}
+\end{figure}
+
+Both models changed $100.00\%$ of their answers and achieved $100.00\%$ accuracy on the \textbf{new correct codes}.
+
+\textbf{Why is a changed answer alone not enough?} A model might simply get confused by a change in the context and output a random or wrong code; the answer would still count as ``changed,'' even though the model failed to look up the city's code. Only when the changed answer matches the \textbf{new ground-truth code} can we conclude the model truly retrieves the code from the context.

@@ -1,4 +1,5 @@
 % !TeX root = ../../main.tex
+
 \question{مدل‌های مبتنی بر انرژی و روش‌های نمونه‌برداری}
 \label{sec:question1}
 
@@ -6,20 +7,493 @@
 
 \subsubsection{زیربخش اول}
 
+\subsubsubsection{الف) محاسبه $Z(a,b)$، $p_{a,b}(1)$ و بررسی شناسایی‌پذیری $b$}
+
+خیر، مقدار $b$ از روی \lr{likelihood} قابل شناسایی نیست؛ زیرا توزیع احتمال مدل در نهایت به $b$ وابسته نیست. برای نشان دادن این موضوع، ابتدا ثابت نرمال‌سازی $Z(a,b)$ را محاسبه می‌کنیم.
+
+با توجه به اینکه $x \in \{0,1\}$ و $E_{a,b}(x) = b - ax$ است، داریم:
+\begin{align*}
+Z(a,b)
+&= \sum_{x \in \{0,1\}} \exp\big(-E_{a,b}(x)\big) \\
+&= \exp\big(-E_{a,b}(0)\big) + \exp\big(-E_{a,b}(1)\big) \\
+&= e^{-b} + e^{-(b-a)} \\
+&= e^{-b}(1 + e^{a}).
+\end{align*}
+بنابراین:
+\[
+\boxed{Z(a,b) = e^{-b}(1 + e^{a}).}
+\]
+
+اکنون احتمال را برای هر دو مقدار $x=1$ و $x=0$ حساب می‌کنیم:
+\begin{align*}
+p_{a,b}(1)
+&= \frac{e^{-(b-a)}}{e^{-b}(1 + e^{a})}
+= \frac{e^{-b}e^{a}}{e^{-b}(1 + e^{a})}
+= \frac{e^{a}}{1 + e^{a}}, \\
+p_{a,b}(0)
+&= \frac{e^{-b}}{e^{-b}(1 + e^{a})}
+= \frac{1}{1 + e^{a}}.
+\end{align*}
+در نتیجه:
+\[
+\boxed{p_{a,b}(1) = \frac{e^{a}}{1 + e^{a}}.}
+\]
+
+همان‌طور که دیده می‌شود، عامل $e^{-b}$ در صورت و مخرج برای هر دو مقدار $x=0$ و $x=1$ ساده می‌شود و $p_{a,b}(x)$ هیچ وابستگی به $b$ ندارد. بنابراین، \lr{likelihood} داده‌ها نیز مستقل از $b$ است و تغییر مقدار $b$ هیچ اثری روی احتمالات ندارد؛ پس $b$ از روی \lr{likelihood} قابل شناسایی نیست.
+
+
+
+
+\subsubsubsection{ب) محاسبه $\ell(a,b)$، برآورد \lr{Maximum Likelihood} و بررسی بهینگی سراسری}
+
+چهار مشاهده مستقل آموزشی برابر با $(0, 1, 1, 1)$ هستند (یک بار مقدار $0$ و سه بار مقدار $1$). با توجه به تعریف میانگین \lr{negative log-likelihood} و نتایج قسمت قبل، داریم:
+\begin{align*}
+\ell(a,b)
+&= -\frac{1}{4}\sum_{i=1}^{4} \log p_{a,b}(x_i) \\
+&= -\frac{1}{4}\Big(\log p_{a,b}(0) + 3\log p_{a,b}(1)\Big).
+\end{align*}
+
+از قسمت قبل می‌دانیم:
+\[
+\log p_{a,b}(0) = \log\left(\frac{1}{1+e^a}\right) = -\log(1+e^a),
+\]
+\[
+\log p_{a,b}(1) = \log\left(\frac{e^a}{1+e^a}\right) = a - \log(1+e^a).
+\]
+
+با جایگذاری این دو عبارت در رابطه $\ell(a,b)$ به دست می‌آوریم:
+\begin{align*}
+\ell(a,b)
+&= -\frac{1}{4}\Big(-\log(1+e^a) + 3\big(a - \log(1+e^a)\big)\Big) \\
+&= -\frac{1}{4}\big(3a - 4\log(1+e^a)\big) \\
+&= \log(1+e^a) - \frac{3}{4}a.
+\end{align*}
+بنابراین فرم صریح تابع هزینه برابر است با:
+\[
+\boxed{\ell(a,b) = \log(1+e^a) - \frac{3}{4}a.}
+\]
+
+برای یافتن برآورد \lr{Maximum Likelihood} برای $a$، باید $\ell(a,b)$ را کمینه کنیم. از آن نسبت به $a$ مشتق می‌گیریم و برابر صفر قرار می‌دهیم:
+\begin{align*}
+\frac{\partial \ell(a,b)}{\partial a}
+&= \frac{e^a}{1+e^a} - \frac{3}{4} = 0 \\
+&\implies \frac{e^a}{1+e^a} = \frac{3}{4} \\
+&\implies 4e^a = 3 + 3e^a \\
+&\implies e^a = 3 \\
+&\implies \hat{a}_{\mathrm{MLE}} = \log 3.
+\end{align*}
+در نتیجه:
+\[
+\boxed{\hat{a}_{\mathrm{MLE}} = \log 3 \approx 1.0986.}
+\]
+
+برای نشان دادن اینکه این نقطه بهینه سراسری است، مشتق دوم $\ell(a,b)$ را نسبت به $a$ محاسبه می‌کنیم:
+\begin{align*}
+\frac{\partial^2 \ell(a,b)}{\partial a^2}
+&= \frac{\partial}{\partial a}\left(\frac{e^a}{1+e^a}\right) \\
+&= \frac{e^a(1+e^a) - e^a \cdot e^a}{(1+e^a)^2} \\
+&= \frac{e^a}{(1+e^a)^2}.
+\end{align*}
+
+از آنجا که به ازای هر $a \in \mathbb{R}$ داریم $e^a > 0$ و $(1+e^a)^2 > 0$، همواره:
+\[
+\frac{\partial^2 \ell(a,b)}{\partial a^2} > 0.
+\]
+بنابراین تابع $\ell(a,b)$ نسبت به $a$ یک تابع محدب اکید (\lr{Strictly Convex}) است. در یک تابع محدب، نقطه‌ای که مشتق اول آن برابر صفر باشد حتماً کمینه سراسری (و در اینجا کمینه سراسری یکتا) است. در نتیجه، $\hat{a}_{\mathrm{MLE}} = \log 3$ بهینه سراسری برای بیشینه‌سازی \lr{likelihood} خواهد بود.
+
+
+
+
+
+
+
+
 \subsubsection{زیربخش دوم}
+
+\subsubsubsection{الف) یافتن کوچک‌ترین مقدار مجاز $M$ و بردار متناظر}
+
+از آنجا که توزیع پیشنهادی $q$ روی همه بردارهای دودویی به طول $d$ یکنواخت است و در کل $2^d$ بردار دودویی مختلف در $\{0,1\}^d$ وجود دارد، احتمال هر بردار برابر است با:
+\[
+q(x) = \frac{1}{2^d}, \qquad \forall x \in \{0,1\}^d.
+\]
+
+شرط \lr{rejection sampling} این است که برای هر $x \in \{0,1\}^d$ داشته باشیم:
+\[
+M q(x) \ge w(x) \iff M \ge \frac{w(x)}{q(x)}.
+\]
+برای اینکه این نامساوی به ازای همه بردارهای $x$ برقرار باشد، کوچک‌ترین مقدار مجاز $M$ برابر با بیشینه نسبت $\frac{w(x)}{q(x)}$ خواهد بود:
+\[
+M_{\min} = \max_{x \in \{0,1\}^d} \frac{w(x)}{q(x)}
+= \max_{x \in \{0,1\}^d} \left(2^d \cdot 3^{x_1 + \cdots + x_d}\right).
+\]
+
+از آنجا که هر مؤلفه $x_i \in \{0,1\}$ است، بیشترین مقدار مجموع $x_1 + \cdots + x_d$ برابر با $d$ است و زمانی رخ می‌دهد که همه مؤلفه‌ها برابر با $1$ باشند؛ یعنی برای بردار $x^* = (1, 1, \dots, 1)$ بیشینه مقدار $w(x)$ برابر با $3^d$ می‌شود. بنابراین:
+\[
+M_{\min} = 2^d \cdot 3^d = 6^d.
+\]
+
+در نتیجه، کوچک‌ترین مقدار مجاز $M$ و برداری که در آن شرط به صورت تساوی برقرار است عبارت‌اند از:
+\[
+\boxed{M = 6^d, \qquad x^* = (1, 1, \dots, 1).}
+\]
+
+\subsubsubsection{ب) محاسبه \lr{acceptance probability} کلی بر حسب $d$}
+
+در روش \lr{rejection sampling} می‌دانیم که احتمال پذیرش کلی برابر است با امید ریاضی احتمال پذیرش نسبت به توزیع پیشنهادی $Q$:
+\[
+P(\mathrm{accept})
+= \mathbb{E}_{Q}\left[\frac{\tilde{P}(x)}{k Q(x)}\right]
+= \sum_{x} \frac{\tilde{P}(x)}{k Q(x)} Q(x)
+= \frac{\sum_{x} \tilde{P}(x)}{k}.
+\]
+
+در این مسئله، $\tilde{P}(x) = w(x)$، $Q(x) = q(x)$ و $k = M = 6^d$ است. بنابراین:
+\[
+P(\mathrm{accept}) = \frac{1}{M} \sum_{x \in \{0,1\}^d} w(x).
+\]
+
+اکنون با استفاده از راهنمایی صورت مسئله (با قرار دادن $\alpha = 3$) مجموع وزن‌ها را محاسبه می‌کنیم:
+\begin{align*}
+\sum_{x \in \{0,1\}^d} w(x)
+&= \sum_{x_1=0}^{1} \cdots \sum_{x_d=0}^{1} 3^{x_1 + \cdots + x_d} \\
+&= \sum_{x_1=0}^{1} \cdots \sum_{x_d=0}^{1} \prod_{i=1}^{d} 3^{x_i} \\
+&= \prod_{i=1}^{d} \left(\sum_{x_i=0}^{1} 3^{x_i}\right) \\
+&= \prod_{i=1}^{d} (3^0 + 3^1) \\
+&= \prod_{i=1}^{d} 4 = 4^d.
+\end{align*}
+
+با جایگذاری این مقدار و $M = 6^d$ در رابطه احتمال پذیرش، به دست می‌آوریم:
+\[
+P(\mathrm{accept}) = \frac{4^d}{6^d} = \left(\frac{4}{6}\right)^d = \left(\frac{2}{3}\right)^d.
+\]
+بنابراین:
+\[
+\boxed{P(\mathrm{accept}) = \left(\frac{2}{3}\right)^d.}
+\]
+
 
 \subsubsection{زیربخش سوم}
 
+\subsubsubsection{الف) قاعده پذیرش \lr{Metropolis--Hastings} و محاسبه ماتریس انتقال $T$}
+
+در الگوریتم \lr{Metropolis--Hastings}، اگر از حالت فعلی $x$ حالت $y$ با توزیع پیشنهادی $q(y \mid x)$ پیشنهاد شود، احتمال پذیرش آن برابر است با:
+\[
+A(y \mid x) = \min\left(1, \frac{\pi(y)\,q(x \mid y)}{\pi(x)\,q(y \mid x)}\right).
+\]
+از آنجا که توزیع هدف به صورت $\pi(x) = \frac{w(x)}{Z}$ است، ثابت نرمال‌سازی $Z$ در صورت و مخرج ساده می‌شود و قاعده پذیرش بر حسب $w$ و $q$ به شکل زیر به دست می‌آید:
+\[
+\boxed{A(y \mid x) = \min\left(1, \frac{w(y)\,q(x \mid y)}{w(x)\,q(y \mid x)}\right).}
+\]
+
+همچنین احتمال انتقال یک‌گامی برای دو حالت متمایز ($y \neq x$) برابر با حاصل‌ضرب احتمال پیشنهاد و احتمال پذیرش است:
+\[
+T(y \mid x) = q(y \mid x)\,A(y \mid x),
+\]
+و احتمال باقی ماندن در حالت فعلی (درایه‌های قطر اصلی) برابر است با:
+\[
+T(x \mid x) = 1 - \sum_{y \neq x} T(y \mid x).
+\]
+
+اکنون با توجه به وزن‌های $w(A)=1$، $w(B)=2$ و $w(C)=4$ و جدول $q(y \mid x)$، درایه‌های ماتریس $T$ را برای هر سطر محاسبه می‌کنیم:
+
+\begin{enumerate}
+    \item \textbf{از حالت فعلی $x = A$:}
+    \begin{align*}
+    A(B \mid A) &= \min\left(1, \frac{w(B)\,q(A \mid B)}{w(A)\,q(B \mid A)}\right)
+    = \min\left(1, \frac{2 \times \frac{1}{2}}{1 \times \frac{3}{4}}\right)
+    = \min\left(1, \frac{4}{3}\right) = 1, \\
+    T(B \mid A) &= q(B \mid A)\,A(B \mid A) = \frac{3}{4} \times 1 = \frac{3}{4}.
+    \end{align*}
+    \begin{align*}
+    A(C \mid A) &= \min\left(1, \frac{w(C)\,q(A \mid C)}{w(A)\,q(C \mid A)}\right)
+    = \min\left(1, \frac{4 \times \frac{1}{4}}{1 \times \frac{1}{4}}\right)
+    = \min(1, 4) = 1, \\
+    T(C \mid A) &= q(C \mid A)\,A(C \mid A) = \frac{1}{4} \times 1 = \frac{1}{4}.
+    \end{align*}
+    \begin{align*}
+    T(A \mid A) &= 1 - T(B \mid A) - T(C \mid A) = 1 - \frac{3}{4} - \frac{1}{4} = 0.
+    \end{align*}
+
+    \item \textbf{از حالت فعلی $x = B$:}
+    \begin{align*}
+    A(A \mid B) &= \min\left(1, \frac{w(A)\,q(B \mid A)}{w(B)\,q(A \mid B)}\right)
+    = \min\left(1, \frac{1 \times \frac{3}{4}}{2 \times \frac{1}{2}}\right)
+    = \min\left(1, \frac{3}{4}\right) = \frac{3}{4}, \\
+    T(A \mid B) &= q(A \mid B)\,A(A \mid B) = \frac{1}{2} \times \frac{3}{4} = \frac{3}{8}.
+    \end{align*}
+    \begin{align*}
+    A(C \mid B) &= \min\left(1, \frac{w(C)\,q(B \mid C)}{w(B)\,q(C \mid B)}\right)
+    = \min\left(1, \frac{4 \times \frac{3}{4}}{2 \times \frac{1}{2}}\right)
+    = \min(1, 3) = 1, \\
+    T(C \mid B) &= q(C \mid B)\,A(C \mid B) = \frac{1}{2} \times 1 = \frac{1}{2}.
+    \end{align*}
+    \begin{align*}
+    T(B \mid B) &= 1 - T(A \mid B) - T(C \mid B) = 1 - \frac{3}{8} - \frac{1}{2} = \frac{1}{8}.
+    \end{align*}
+
+    \item \textbf{از حالت فعلی $x = C$:}
+    \begin{align*}
+    A(A \mid C) &= \min\left(1, \frac{w(A)\,q(C \mid A)}{w(C)\,q(A \mid C)}\right)
+    = \min\left(1, \frac{1 \times \frac{1}{4}}{4 \times \frac{1}{4}}\right)
+    = \min\left(1, \frac{1}{4}\right) = \frac{1}{4}, \\
+    T(A \mid C) &= q(A \mid C)\,A(A \mid C) = \frac{1}{4} \times \frac{1}{4} = \frac{1}{16}.
+    \end{align*}
+    \begin{align*}
+    A(B \mid C) &= \min\left(1, \frac{w(B)\,q(C \mid B)}{w(C)\,q(B \mid C)}\right)
+    = \min\left(1, \frac{2 \times \frac{1}{2}}{4 \times \frac{3}{4}}\right)
+    = \min\left(1, \frac{1}{3}\right) = \frac{1}{3}, \\
+    T(B \mid C) &= q(B \mid C)\,A(B \mid C) = \frac{3}{4} \times \frac{1}{3} = \frac{1}{4}.
+    \end{align*}
+    \begin{align*}
+    T(C \mid C) &= 1 - T(A \mid C) - T(B \mid C) = 1 - \frac{1}{16} - \frac{1}{4} = \frac{11}{16}.
+    \end{align*}
+\end{enumerate}
+
+در نتیجه، ماتریس انتقال یک‌گامی $T(y \mid x)$ به صورت زیر است (هر سطر حالت فعلی $x$ و هر ستون حالت بعدی $y$ را نشان می‌دهد):
+
+\begin{center}
+{\renewcommand{\arraystretch}{1.75}
+\begin{tabular}{|c|c|c|c|}
+    \hline
+    \textbf{حالت فعلی $x$} & $y = A$ & $y = B$ & $y = C$ \\
+    \hline
+    $A$ & $0$ & $\dfrac{3}{4}$ & $\dfrac{1}{4}$ \\
+    \hline
+    $B$ & $\dfrac{3}{8}$ & $\dfrac{1}{8}$ & $\dfrac{1}{2}$ \\
+    \hline
+    $C$ & $\dfrac{1}{16}$ & $\dfrac{1}{4}$ & $\dfrac{11}{16}$ \\
+    \hline
+\end{tabular}}
+\end{center}
+
+\subsubsubsection{ب) بررسی شرط \lr{detailed balance} برای هر جفت از حالت‌های متمایز}
+
+ابتدا توزیع نرمال‌شده هدف $\pi$ را به دست می‌آوریم. ثابت نرمال‌سازی برابر است با:
+\[
+Z = w(A) + w(B) + w(C) = 1 + 2 + 4 = 7.
+\]
+بنابراین:
+\[
+\pi(A) = \frac{1}{7}, \qquad \pi(B) = \frac{2}{7}, \qquad \pi(C) = \frac{4}{7}.
+\]
+
+شرط \lr{detailed balance} بیان می‌کند که برای هر دو حالت متمایز $x$ و $y$ باید داشته باشیم:
+\[
+\pi(x)\,T(y \mid x) = \pi(y)\,T(x \mid y).
+\]
+
+این شرط را برای هر سه جفت حالت متمایز بررسی می‌کنیم:
+\begin{enumerate}
+    \item \textbf{جفت $(A, B)$:}
+    \[
+    \pi(A)\,T(B \mid A) = \frac{1}{7} \times \frac{3}{4} = \frac{3}{28},
+    \qquad
+    \pi(B)\,T(A \mid B) = \frac{2}{7} \times \frac{3}{8} = \frac{6}{56} = \frac{3}{28}.
+    \]
+    بنابراین $\pi(A)\,T(B \mid A) = \pi(B)\,T(A \mid B)$ برقرار است.
+
+    \item \textbf{جفت $(A, C)$:}
+    \[
+    \pi(A)\,T(C \mid A) = \frac{1}{7} \times \frac{1}{4} = \frac{1}{28},
+    \qquad
+    \pi(C)\,T(A \mid C) = \frac{4}{7} \times \frac{1}{16} = \frac{4}{112} = \frac{1}{28}.
+    \]
+    بنابراین $\pi(A)\,T(C \mid A) = \pi(C)\,T(A \mid C)$ برقرار است.
+
+    \item \textbf{جفت $(B, C)$:}
+    \[
+    \pi(B)\,T(C \mid B) = \frac{2}{7} \times \frac{1}{2} = \frac{1}{7},
+    \qquad
+    \pi(C)\,T(B \mid C) = \frac{4}{7} \times \frac{1}{4} = \frac{1}{7}.
+    \]
+    بنابراین $\pi(B)\,T(C \mid B) = \pi(C)\,T(B \mid C)$ برقرار است.
+\end{enumerate}
+
+در نتیجه، شرط \lr{detailed balance} برای همه جفت‌های متمایز برقرار است و $\pi$ توزیع پایدار \lr{(stationary distribution)} این زنجیره مارکوف است.
+
+
 \subsection{بخش دوم: پیاده‌سازی مدل‌های مبتنی بر انرژی}
+
+در این بخش دو مدل مبتنی بر انرژی (\lr{EBM}) روی مجموعه داده \lr{Fashion-MNIST} با دو روش نمونه‌برداری \lr{Fresh Contrastive Divergence} (شروع تازه در هر دسته) و \lr{Replay Buffer} (بافر بازپخش) آموزش داده شده و با یکدیگر مقایسه شده‌اند.
 
 \subsubsection{زیربخش اول: پیش‌پردازش داده‌ها}
 
+مجموعه داده \lr{Fashion-MNIST} شامل ۶۰{,}۰۰۰ تصویر آموزشی و ۱۰{,}۰۰۰ تصویر آزمون تک‌کاناله در ابعاد $28 \times 28$ با ۱۰ کلاس پوشاک است. از میان داده‌های آموزش، ۱{,}۰۲۴ نمونه ثابت (با بذر تصادفی \lr{42}) برای اعتبارسنجی کنار گذاشته شد و ۵۸{,}۹۷۶ نمونه باقی‌مانده به عنوان مجموعه آموزش با ترتیب تصادفی استفاده شد. تمام مقادیر پیکسل $u \in [0, 255]$ با تبدیل خطی $x = \frac{u}{127.5} - 1$ به بازه $[-1, 1]$ نگاشت شدند. نمونه‌هایی از تصاویر پیش‌پردازش‌شده در شکل~\ref{fig:q1-data-samples} نمایش داده شده است.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.92\textwidth]{images/q1/data_samples.png}
+    \caption{نمونه‌هایی از داده‌های آموزش \lr{Fashion-MNIST} پس از مقیاس‌دهی به بازه $[-1, 1]$.}
+    \label{fig:q1-data-samples}
+\end{figure}
+
 \subsubsection{زیربخش دوم: پیاده‌سازی معماری مدل انرژی}
+
+مدل انرژی مطابق جدول صورت مسئله با چهار لایه کانولوشنی با تابع فعال‌ساز \lr{SiLU} و دو لایه خطی پیاده‌سازی شد. خروجی لایه آخر یک عدد اسکالر $E_\theta(x)$ است و مدل در مجموع ۱۷۲{,}۷۰۵ پارامتر آموزش‌پذیر دارد. ساختار لایه‌ها و ابعاد خروجی در جدول~\ref{tab:q1-arch} خلاصه شده است.
+
+\begin{table}[H]
+    \centering
+    \caption{معماری شبکه مدل انرژی و تعداد پارامترهای آن}
+    \label{tab:q1-arch}
+    \begin{tabular}{cccc}
+        \toprule
+        \textbf{لایه} & \textbf{کانال / واحد} & \textbf{کرنل / گام / پدینگ} & \textbf{تابع فعال‌ساز} \\
+        \midrule
+        \lr{Conv 1} & $1 \to 24$ & $5 / 2 / 4$ & \lr{SiLU} \\
+        \lr{Conv 2} & $24 \to 48$ & $3 / 2 / 1$ & \lr{SiLU} \\
+        \lr{Conv 3} & $48 \to 96$ & $3 / 2 / 1$ & \lr{SiLU} \\
+        \lr{Conv 4} & $96 \to 96$ & $3 / 2 / 1$ & \lr{SiLU} \\
+        \lr{Flatten + Linear} & $384 \to 96$ & --- & \lr{SiLU} \\
+        \lr{Linear} & $96 \to 1$ & --- & --- \\
+        \bottomrule
+    \end{tabular}
+\end{table}
 
 \subsubsection{زیربخش سوم: پیاده‌سازی الگوریتم \texorpdfstring{\lr{Langevin}}{Langevin}}
 
+برای نمونه‌برداری با پویایی \lr{Langevin}، در هر گام $t$ ابتدا نویز گوسی با انحراف معیار $0.005$ به تصویر فعلی $x_t$ اضافه شده و در بازه $[-1, 1]$ محدود می‌شود تا $y_t$ به دست آید. سپس گرادیان انرژی نسبت به ورودی نویزی ($\nabla_y E_\theta(y_t)$) محاسبه شده، مولفه‌های آن در بازه $[-0.03, 0.03]$ برش داده می‌شوند و با نرخ گام $10$ در جهت کاهش انرژی حرکت می‌کنیم و خروجی دوباره در $[-1, 1]$ محدود می‌شود. لازم به ذکر است که در پویایی \lr{Langevin} استاندارد، اندازه گام گرادیان و واریانس نویز به یکدیگر مقیدند؛ در اینجا این دو پارامتر به همراه برش گرادیان و محدودسازی بازه پیکسل به صورت ابتکاری (\lr{heuristic}) و مستقل انتخاب شده‌اند، بنابراین تضمین‌های همگرایی مجانبی کلاسیک به توزیع دقیق مدل برقرار نیستند.
+
 \subsubsection{زیربخش چهارم: آموزش مدل}
 
-\subsubsection{زیربخش پنجم: ارزیابی و مقایسهٔ مدل‌ها}
+هر دو مدل با وزن‌های اولیه یکسان، ترتیب دسته‌های یکسان، بذر تصادفی ۴۲، اندازه دسته ۱۲۸، بهینه‌ساز \lr{Adam} با نرخ یادگیری اولیه $10^{-4}$ و $\beta = (0, 0.999)$، زمان‌بند نمایی با ضریب $0.97$ در هر ایپاک، $K=60$ گام \lr{Langevin} و به مدت ۳۰ ایپاک آموزش داده شدند. در روش \lr{Replay Buffer}~\cite{Du2019EBM}، حداکثر ظرفیت بافر برابر با ۸{,}۱۹۲ نمونه و احتمال شروع از نویز تازه برابر با $0.05$ در نظر گرفته شد. برای جلوگیری از واگرایی انرژی، عبارت منظم‌ساز $0.1\big[\overline{E_\theta^2(x_{\mathrm{data}})} + \overline{E_\theta^2(x_{\mathrm{samples}})}\big]$ به تابع هزینه اضافه شد. از نظر اصطلاح‌شناسی، اگرچه در صورت تمرین از روش شروع تازه با نام \lr{Fresh Contrastive Divergence} یاد شده است، اما در \lr{CD-$k$} کلاسیک زنجیره‌ها از نمونه‌های واقعی آموزش مقداردهی می‌شوند؛ بنابراین این روش در عمل یک روش نمونه‌برداری منفی کوتاه‌مدت و غیرپایدار (\lr{non-persistent short-run}) از نویز است و روش \lr{Replay Buffer} معادل نزدیک به \lr{Persistent CD (PCD)} محسوب می‌شود.
+
+روند تغییرات تابع هزینه، میانگین انرژی داده‌های واقعی و نمونه‌های تولیدشده و همچنین معیار $CD_{\mathrm{val}}$ (روی ۶۴ تصویر ثابت اعتبارسنجی و ۶۴ نمونه تازه با شروع و بذر یکسان) در شکل~\ref{fig:q1-train-curves} و جدول~\ref{tab:q1-train-summary} گزارش شده است. توجه شود که $CD_{\mathrm{val}}$ تنها شکاف انرژی نسبی بین داده‌های اعتبارسنجی و نمونه‌های تولیدی را می‌سنجد و به دلیل نامعلوم بودن ثابت نرمال‌سازی $Z_\theta$، معادل \lr{log-likelihood} مدل نیست.
+
+\begin{table}[H]
+    \centering
+    \caption{مقایسه معیارهای آموزش و اعتبارسنجی در پایان ایپاک ۳۰}
+    \label{tab:q1-train-summary}
+    \begin{tabular}{lcccc}
+        \toprule
+        \textbf{روش آموزش} & \textbf{خطای آموزش} & $\overline{E_\theta(x_{\mathrm{data}})}$ & $\overline{E_\theta(x_{\mathrm{samples}})}$ & $CD_{\mathrm{val}}$ \\
+        \midrule
+        \lr{Fresh CD} & $-0.2057$ & $-0.2071$ & $+0.2034$ & $-0.3377$ \\
+        \lr{Replay Buffer} & $-0.0008$ & $-0.0005$ & $+0.0010$ & $-0.1135$ \\
+        \bottomrule
+    \end{tabular}
+\end{table}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.98\textwidth]{images/q1/training_curves.png}
+    \caption{روند تغییرات خطای آموزش، میانگین انرژی داده‌های واقعی و تولیدی و $CD_{\mathrm{val}}$ در طول ۳۰ ایپاک.}
+    \label{fig:q1-train-curves}
+\end{figure}
+
+همچنین، خروجی ۸ نمونه ثابت با شروع تازه و بذر یکسان هر ۵ ایپاک یک‌بار برای هر دو مدل در شکل‌های~\ref{fig:q1-fresh-prog} و~\ref{fig:q1-replay-prog} نمایش داده شده است.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.90\textwidth]{images/q1/fresh_epoch_progression.png}
+    \caption{روند تکامل نمونه‌های تولیدشده در روش \lr{Fresh CD} هر ۵ ایپاک با $K=60$.}
+    \label{fig:q1-fresh-prog}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.90\textwidth]{images/q1/replay_epoch_progression.png}
+    \caption{روند تکامل نمونه‌های تولیدشده در روش \lr{Replay Buffer} هر ۵ ایپاک با $K=60$.}
+    \label{fig:q1-replay-prog}
+\end{figure}
+
+\textbf{تحلیل روند آموزش:} در روش \lr{Fresh CD}، زنجیره \lr{Langevin} در هر دسته از نویز تازه شروع می‌شود و با ۶۰ گام نمی‌تواند به تعادل کامل توزیع مدل برسد؛ در نتیجه انرژی داده‌های واقعی همواره کمتر از انرژی نمونه‌های تولیدی باقی می‌ماند و اختلاف آن‌ها (و قدرمطلق خطا) به طور پیوسته بزرگ‌تر می‌شود، در حالی که $CD_{\mathrm{val}}$ نوسان زیادی دارد. در مقابل، در روش \lr{Replay Buffer} نمونه‌ها در طول ایپاک‌ها از بافر بازپخش ادامه می‌یابند و زنجیره به تعادل نزدیک‌تر می‌شود؛ به همین دلیل انرژی داده‌های واقعی و نمونه‌های بافر حول صفر متعادل می‌مانند و $CD_{\mathrm{val}}$ روندی پایدارتر و ملایم‌تر دارد. در تصاویر هر ۵ ایپاک نیز هر دو مدل از ایپاک ۵ به بعد ساختار کلی پوشاک را یاد می‌گیرند و جزئیات لبه‌ها تا ایپاک ۳۰ بهبود می‌یابد.
+
+\subsubsection{زیربخش پنجم: ارزیابی و مقایسه مدل‌ها}
+
+پس از پایان آموزش، زنجیره \lr{Langevin} از ۸ نقطه شروع تازه و یکسان با بذر نویز یکسان به مدت ۲۰۴۸ گام اجرا شد و تصاویر گام‌های ۰، ۱۰، ۶۰، ۲۵۶، ۵۱۲، ۱۰۲۴ و ۲۰۴۸ برای دو مدل در شکل‌های~\ref{fig:q1-fresh-2048} و~\ref{fig:q1-replay-2048} رسم گردید.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.90\textwidth]{images/q1/fresh_2048_steps.png}
+    \caption{مسیر نمونه‌برداری ۲۰۴۸ گامی \lr{Langevin} برای مدل \lr{Fresh CD}.}
+    \label{fig:q1-fresh-2048}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.90\textwidth]{images/q1/replay_2048_steps.png}
+    \caption{مسیر نمونه‌برداری ۲۰۴۸ گامی \lr{Langevin} برای مدل \lr{Replay Buffer}.}
+    \label{fig:q1-replay-2048}
+\end{figure}
+
+\textbf{بررسی تاثیر تعداد گام‌ها و مقایسه دو مدل:}
+\begin{itemize}
+    \item \textbf{کیفیت و تنوع با افزایش گام‌ها:} در هر دو مدل تا گام ۶۰ اشکال پوشاک از نویز اولیه پدیدار می‌شوند. در مدل \lr{Fresh CD}، افزایش گام‌ها به ۲۵۶ تا ۲۰۴۸ باعث \textbf{اشباع شدید پیکسل‌ها} (سیاه و سفید خالص) و \textbf{فروپاشی مدها (\lr{mode collapse})} می‌شود؛ به طوری که چندین زنجیره مختلف به تصاویر تقریباً یکسان (شلوار یا کفش) همگرا می‌شوند. در مقابل، در مدل \lr{Replay Buffer} با افزایش گام‌ها تا ۱۰۲۴ و ۲۰۴۸، نویز پس‌زمینه به تدریج پاک شده و کیفیت، وضوح و بافت خاکستری تصاویر بدون اشباع یا از دست رفتن تنوع بهبود می‌یابد.
+    \item \textbf{برتری در گام‌های برابر:} برتری در همه گام‌ها با یک مدل نیست. در گام ۶۰، مدل \lr{Fresh CD} تصاویر تمیزتر و پرکنتراست‌تری تولید می‌کند؛ زیرا دقیقاً برای رسیدن به تصاویر قابل قبول در ۶۰ گام از نویز تازه آموزش دیده است. اما در گام‌های بالا (۲۵۶ تا ۲۰۴۸)، برتری کاملاً با \lr{Replay Buffer} است؛ زیرا این مدل در حین آموزش زنجیره‌های طولانی را دیده و چاه‌های انرژی کاذب و عمیق را سرکوب کرده است، در حالی که \lr{Fresh CD} خارج از افق ۶۰ گام پایداری ندارد.
+\end{itemize}
+
+برای ارزیابی کمی، معیار \lr{FID} بین ۵{,}۰۰۰ تصویر ثابت آزمون و ۵{,}۰۰۰ تصویر تولیدشده با ۶۰ گام \lr{Langevin} (پس از تبدیل تصاویر تک‌کاناله به \lr{RGB}) با کتابخانه \lr{pytorch-fid} محاسبه شد که نتایج آن در جدول~\ref{tab:q1-fid} آمده است. مقدار \lr{FID} کمتر برای \lr{Fresh CD} در $K=60$ با نتایج بصری همین گام همخوانی دارد؛ اما این معیار در $K=60$ پایداری بلندمدت \lr{Replay Buffer} را نشان نمی‌دهد و از آنجا که \lr{FID} مبتنی بر ویژگی‌های شبکه \lr{Inception-v3} از پیش آموزش‌دیده روی تصاویر طبیعی \lr{ImageNet} است، تفسیر مقادیر مطلق آن روی تصاویر خاکستری $28 \times 28$ \lr{Fashion-MNIST} نیازمند احتیاط است.
+
+\begin{table}[H]
+    \centering
+    \caption{مقایسه معیار \lr{FID} روی ۵{,}۰۰۰ نمونه آزمون و ۵{,}۰۰۰ نمونه تولیدی با $K=60$}
+    \label{tab:q1-fid}
+    \begin{tabular}{lc}
+        \toprule
+        \textbf{مدل} & \textbf{\lr{FID} ($K=60$)} \\
+        \midrule
+        \lr{Fresh CD} & $132.84$ \\
+        \lr{Replay Buffer} & $229.29$ \\
+        \bottomrule
+    \end{tabular}
+\end{table}
 
 \subsubsection{زیربخش ششم: حذف نویز از تصاویر نویزی}
+
+در این آزمایش روی ۸ تصویر ثابت آزمون در بازه $[-1, 1]$، نویز گوسی با انحراف معیارهای $\sigma \in \{0.05, 0.15, 0.30\}$ اضافه و در $[-1, 1]$ محدود شد و سپس زنجیره \lr{Langevin} به مدت ۲۵۶ گام روی هر دو مدل اجرا گردید. میانگین خطای مطلق پیکسلی (\lr{MAE}) در مقیاس $[0, 1]$ نسبت به تصاویر پاک در جدول~\ref{tab:q1-denoise-mae} و نمودارهای گام‌به‌گام در شکل~\ref{fig:q1-mae-curves} گزارش شده است. خروجی‌های بصری برای هر سه سطح نویز در شکل‌های~\ref{fig:q1-denoise-005}، \ref{fig:q1-denoise-015} و~\ref{fig:q1-denoise-030} نشان داده شده‌اند.
+
+\begin{table}[H]
+    \centering
+    \caption{مقایسه \lr{MAE} پیکسلی (در مقیاس $[0, 1]$) در حذف نویز با ۲۵۶ گام \lr{Langevin}}
+    \label{tab:q1-denoise-mae}
+    {\small\setlength{\tabcolsep}{5pt}
+    \begin{tabular}{cccccccc}
+        \toprule
+        $\sigma$ & \textbf{مدل} & \textbf{گام ۰} & \textbf{گام ۱} & \textbf{گام ۱۰} & \textbf{گام ۶۰} & \textbf{گام ۲۵۶} & \textbf{بهترین گام (\lr{MAE})} \\
+        \midrule
+        $0.05$ & \lr{Fresh CD} & $0.0146$ & $0.0135$ & $0.0604$ & $0.1287$ & $0.1667$ & $1$ ($0.0135$) \\
+        $0.05$ & \lr{Replay Buffer} & $0.0146$ & $0.0139$ & $0.0125$ & $0.0204$ & $0.0406$ & $7$ ($0.0124$) \\
+        \midrule
+        $0.15$ & \lr{Fresh CD} & $0.0421$ & $0.0296$ & $0.0612$ & $0.1293$ & $0.1672$ & $1$ ($0.0296$) \\
+        $0.15$ & \lr{Replay Buffer} & $0.0421$ & $0.0410$ & $0.0351$ & $0.0334$ & $0.0466$ & $29$ ($0.0322$) \\
+        \midrule
+        $0.30$ & \lr{Fresh CD} & $0.0808$ & $0.0634$ & $0.0649$ & $0.1316$ & $0.1671$ & $4$ ($0.0520$) \\
+        $0.30$ & \lr{Replay Buffer} & $0.0808$ & $0.0793$ & $0.0699$ & $0.0573$ & $0.0600$ & $107$ ($0.0559$) \\
+        \bottomrule
+    \end{tabular}}
+\end{table}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.98\textwidth]{images/q1/denoising_mae_curves.png}
+    \caption{تغییرات \lr{MAE} پیکسلی در طول ۲۵۶ گام \lr{Langevin} برای سه شدت نویز $\sigma \in \{0.05, 0.15, 0.30\}$.}
+    \label{fig:q1-mae-curves}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.84\textwidth]{images/q1/denoising_sigma_005.png}
+    \caption{مقایسه بصری حذف نویز برای $\sigma = 0.05$ در گام‌های ۰، ۱، ۱۰، ۶۰ و ۲۵۶.}
+    \label{fig:q1-denoise-005}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.84\textwidth]{images/q1/denoising_sigma_015.png}
+    \caption{مقایسه بصری حذف نویز برای $\sigma = 0.15$ در گام‌های ۰، ۱، ۱۰، ۶۰ و ۲۵۶.}
+    \label{fig:q1-denoise-015}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.79\textwidth]{images/q1/denoising_sigma_03.png}
+    \caption{مقایسه بصری حذف نویز برای $\sigma = 0.30$ در گام‌های ۰، ۱، ۱۰، ۶۰ و ۲۵۶.}
+    \label{fig:q1-denoise-030}
+\end{figure}
+
+\textbf{تحلیل روند \lr{MAE} در طول زنجیره:} در هر سه شدت نویز، مقدار \lr{MAE} در هر دو مدل از همان \textbf{گام ۱} به زیر مقدار گام صفر می‌آید. با این حال، در مدل \lr{Fresh CD} این روند به هیچ وجه حفظ نمی‌شود؛ خطا بلافاصله پس از گام ۱ (برای $\sigma=0.05, 0.15$) یا گام ۴ (برای $\sigma=0.30$) به سرعت افزایش یافته و با اشباع کردن تصویر، از تصویر پاک اصلی فاصله می‌گیرد. در مقابل، مدل \lr{Replay Buffer} روند کاهشی را برای مدت بسیار طولانی‌تری حفظ می‌کند (کمترین خطا در گام‌های ۷، ۲۹ و ۱۰۷ به ترتیب برای $\sigma = 0.05, 0.15, 0.30$)؛ به ویژه در نویز شدید $\sigma = 0.30$، مقدار \lr{MAE} در کل ۲۵۶ گام پایین‌تر از گام صفر باقی می‌ماند، و در نویزهای ملایم‌تر ($\sigma=0.05, 0.15$) در گام‌های پایانی به دلیل حرکت آزادانه نمونه‌بردار روی منیفولد داده‌ها اندکی از گام صفر فراتر می‌رود. در مجموع، شروع نمونه‌برداری از تصویر نویزی تحت یک \lr{EBM} غیرشرطی صرفاً نمونه را به سمت نواحی با چگالی بالای توزیع پیشین می‌راند و تضمینی برای حفظ تصویر اصلی ندارد؛ برای حذف نویز اصولی مبتنی بر توزیع پسین، افزودن یک عبارت سازگاری با داده (\lr{data-consistency term}) ضروری است.
+
+
+
+
+

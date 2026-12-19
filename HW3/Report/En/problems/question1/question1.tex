@@ -1,4 +1,5 @@
 % !TeX root = ../../main.tex
+
 \question{Energy-Based Models and Sampling Methods}
 \label{sec:question1}
 
@@ -6,20 +7,479 @@
 
 \subsubsection{Subsection 1}
 
+\subsubsubsection{(a) Computing $Z(a,b)$, $p_{a,b}(1)$, and Identifiability of $b$}
+
+No, $b$ is not identifiable from the likelihood because the model distribution does not depend on $b$ at all. To show this, we first compute the normalizing constant $Z(a,b)$.
+
+Since $x \in \{0,1\}$ and $E_{a,b}(x) = b - ax$, we have:
+\begin{align*}
+Z(a,b)
+&= \sum_{x \in \{0,1\}} \exp\big(-E_{a,b}(x)\big) \\
+&= \exp\big(-E_{a,b}(0)\big) + \exp\big(-E_{a,b}(1)\big) \\
+&= e^{-b} + e^{-(b-a)} \\
+&= e^{-b}(1 + e^{a}).
+\end{align*}
+Therefore:
+\[
+\boxed{Z(a,b) = e^{-b}(1 + e^{a}).}
+\]
+
+Now we compute the probability for both $x=1$ and $x=0$:
+\begin{align*}
+p_{a,b}(1)
+&= \frac{e^{-(b-a)}}{e^{-b}(1 + e^{a})}
+= \frac{e^{-b}e^{a}}{e^{-b}(1 + e^{a})}
+= \frac{e^{a}}{1 + e^{a}}, \\
+p_{a,b}(0)
+&= \frac{e^{-b}}{e^{-b}(1 + e^{a})}
+= \frac{1}{1 + e^{a}}.
+\end{align*}
+Hence:
+\[
+\boxed{p_{a,b}(1) = \frac{e^{a}}{1 + e^{a}}.}
+\]
+
+As seen above, the factor $e^{-b}$ cancels out in the numerator and denominator for both $x=0$ and $x=1$, so $p_{a,b}(x)$ has no dependence on $b$. Therefore, the data likelihood is independent of $b$, and changing $b$ has no effect on the probabilities; thus $b$ cannot be identified from the likelihood.
+
+\subsubsubsection{(b) Computing $\ell(a,b)$, Maximum Likelihood Estimate, and Global Optimality}
+
+The four independent training observations are $(0, 1, 1, 1)$ (one $0$ and three $1$s). From the definition of the average negative log-likelihood and the results of part (a):
+\begin{align*}
+\ell(a,b)
+&= -\frac{1}{4}\sum_{i=1}^{4} \log p_{a,b}(x_i) \\
+&= -\frac{1}{4}\Big(\log p_{a,b}(0) + 3\log p_{a,b}(1)\Big).
+\end{align*}
+
+From part (a), we know:
+\[
+\log p_{a,b}(0) = \log\left(\frac{1}{1+e^a}\right) = -\log(1+e^a),
+\]
+\[
+\log p_{a,b}(1) = \log\left(\frac{e^a}{1+e^a}\right) = a - \log(1+e^a).
+\]
+
+Substituting both expressions into $\ell(a,b)$ gives:
+\begin{align*}
+\ell(a,b)
+&= -\frac{1}{4}\Big(-\log(1+e^a) + 3\big(a - \log(1+e^a)\big)\Big) \\
+&= -\frac{1}{4}\big(3a - 4\log(1+e^a)\big) \\
+&= \log(1+e^a) - \frac{3}{4}a.
+\end{align*}
+So the explicit form of the loss function is:
+\[
+\boxed{\ell(a,b) = \log(1+e^a) - \frac{3}{4}a.}
+\]
+
+To find the Maximum Likelihood estimate of $a$, we minimize $\ell(a,b)$ by taking its derivative with respect to $a$ and setting it to zero:
+\begin{align*}
+\frac{\partial \ell(a,b)}{\partial a}
+&= \frac{e^a}{1+e^a} - \frac{3}{4} = 0 \\
+&\implies \frac{e^a}{1+e^a} = \frac{3}{4} \\
+&\implies 4e^a = 3 + 3e^a \\
+&\implies e^a = 3 \\
+&\implies \hat{a}_{\mathrm{MLE}} = \log 3.
+\end{align*}
+Therefore:
+\[
+\boxed{\hat{a}_{\mathrm{MLE}} = \log 3 \approx 1.0986.}
+\]
+
+To show that this point is a global optimum, we compute the second derivative of $\ell(a,b)$ with respect to $a$:
+\begin{align*}
+\frac{\partial^2 \ell(a,b)}{\partial a^2}
+&= \frac{\partial}{\partial a}\left(\frac{e^a}{1+e^a}\right) \\
+&= \frac{e^a(1+e^a) - e^a \cdot e^a}{(1+e^a)^2} \\
+&= \frac{e^a}{(1+e^a)^2}.
+\end{align*}
+
+Since $e^a > 0$ and $(1+e^a)^2 > 0$ for all $a \in \mathbb{R}$, we always have:
+\[
+\frac{\partial^2 \ell(a,b)}{\partial a^2} > 0.
+\]
+Hence $\ell(a,b)$ is strictly convex in $a$. For a strictly convex function, a point where the first derivative vanishes is guaranteed to be the unique global minimum. Therefore, $\hat{a}_{\mathrm{MLE}} = \log 3$ is the global optimum for maximizing the likelihood.
+
+
 \subsubsection{Subsection 2}
+
+\subsubsubsection{(a) Finding the Smallest Valid $M$ and the Corresponding Vector}
+
+Since the proposal distribution $q$ is uniform over all binary vectors of length $d$, and there are $2^d$ distinct binary vectors in $\{0,1\}^d$, the probability of each vector is:
+\[
+q(x) = \frac{1}{2^d}, \qquad \forall x \in \{0,1\}^d.
+\]
+
+The rejection sampling condition requires that for every $x \in \{0,1\}^d$:
+\[
+M q(x) \ge w(x) \iff M \ge \frac{w(x)}{q(x)}.
+\]
+For this inequality to hold for all $x$, the smallest valid value of $M$ is the maximum ratio $\frac{w(x)}{q(x)}$:
+\[
+M_{\min} = \max_{x \in \{0,1\}^d} \frac{w(x)}{q(x)}
+= \max_{x \in \{0,1\}^d} \left(2^d \cdot 3^{x_1 + \cdots + x_d}\right).
+\]
+
+Since each entry $x_i \in \{0,1\}$, the maximum value of $x_1 + \cdots + x_d$ is $d$, achieved when all entries equal $1$; that is, for $x^* = (1, 1, \dots, 1)$, $w(x)$ attains its maximum $3^d$. Therefore:
+\[
+M_{\min} = 2^d \cdot 3^d = 6^d.
+\]
+
+Thus, the smallest valid $M$ and the vector attaining equality are:
+\[
+\boxed{M = 6^d, \qquad x^* = (1, 1, \dots, 1).}
+\]
+
+\subsubsubsection{(b) Computing the Overall Acceptance Probability in Terms of $d$}
+
+In rejection sampling, the overall acceptance probability equals the expected acceptance probability under the proposal distribution $Q$:
+\[
+P(\mathrm{accept})
+= \mathbb{E}_{Q}\left[\frac{\tilde{P}(x)}{k Q(x)}\right]
+= \sum_{x} \frac{\tilde{P}(x)}{k Q(x)} Q(x)
+= \frac{\sum_{x} \tilde{P}(x)}{k}.
+\]
+
+In this problem, $\tilde{P}(x) = w(x)$, $Q(x) = q(x)$, and $k = M = 6^d$. Therefore:
+\[
+P(\mathrm{accept}) = \frac{1}{M} \sum_{x \in \{0,1\}^d} w(x).
+\]
+
+Using the problem hint with $\alpha = 3$, we compute the sum of weights:
+\begin{align*}
+\sum_{x \in \{0,1\}^d} w(x)
+&= \sum_{x_1=0}^{1} \cdots \sum_{x_d=0}^{1} 3^{x_1 + \cdots + x_d} \\
+&= \sum_{x_1=0}^{1} \cdots \sum_{x_d=0}^{1} \prod_{i=1}^{d} 3^{x_i} \\
+&= \prod_{i=1}^{d} \left(\sum_{x_i=0}^{1} 3^{x_i}\right) \\
+&= \prod_{i=1}^{d} (3^0 + 3^1) \\
+&= \prod_{i=1}^{d} 4 = 4^d.
+\end{align*}
+
+Substituting this value and $M = 6^d$ into the acceptance probability formula gives:
+\[
+P(\mathrm{accept}) = \frac{4^d}{6^d} = \left(\frac{4}{6}\right)^d = \left(\frac{2}{3}\right)^d.
+\]
+Therefore:
+\[
+\boxed{P(\mathrm{accept}) = \left(\frac{2}{3}\right)^d.}
+\]
+
 
 \subsubsection{Subsection 3}
 
+\subsubsubsection{(a) Metropolis--Hastings Acceptance Rule and Transition Matrix $T$}
+
+In the Metropolis--Hastings algorithm, when proposing state $y$ from the current state $x$ using proposal distribution $q(y \mid x)$, the acceptance probability is:
+\[
+A(y \mid x) = \min\left(1, \frac{\pi(y)\,q(x \mid y)}{\pi(x)\,q(y \mid x)}\right).
+\]
+Since the target distribution is $\pi(x) = \frac{w(x)}{Z}$, the normalizing constant $Z$ cancels in the numerator and denominator, yielding the acceptance rule in terms of $w$ and $q$:
+\[
+\boxed{A(y \mid x) = \min\left(1, \frac{w(y)\,q(x \mid y)}{w(x)\,q(y \mid x)}\right).}
+\]
+
+The one-step transition probability between two distinct states ($y \neq x$) is the product of the proposal probability and the acceptance probability:
+\[
+T(y \mid x) = q(y \mid x)\,A(y \mid x),
+\]
+and the probability of staying in the current state (diagonal entries) is:
+\[
+T(x \mid x) = 1 - \sum_{y \neq x} T(y \mid x).
+\]
+
+Using the weights $w(A)=1$, $w(B)=2$, $w(C)=4$, and the proposal table $q(y \mid x)$, we compute each row of $T$:
+
+\begin{enumerate}
+    \item \textbf{From current state $x = A$:}
+    \begin{align*}
+    A(B \mid A) &= \min\left(1, \frac{w(B)\,q(A \mid B)}{w(A)\,q(B \mid A)}\right)
+    = \min\left(1, \frac{2 \times \frac{1}{2}}{1 \times \frac{3}{4}}\right)
+    = \min\left(1, \frac{4}{3}\right) = 1, \\
+    T(B \mid A) &= q(B \mid A)\,A(B \mid A) = \frac{3}{4} \times 1 = \frac{3}{4}.
+    \end{align*}
+    \begin{align*}
+    A(C \mid A) &= \min\left(1, \frac{w(C)\,q(A \mid C)}{w(A)\,q(C \mid A)}\right)
+    = \min\left(1, \frac{4 \times \frac{1}{4}}{1 \times \frac{1}{4}}\right)
+    = \min(1, 4) = 1, \\
+    T(C \mid A) &= q(C \mid A)\,A(C \mid A) = \frac{1}{4} \times 1 = \frac{1}{4}.
+    \end{align*}
+    \begin{align*}
+    T(A \mid A) &= 1 - T(B \mid A) - T(C \mid A) = 1 - \frac{3}{4} - \frac{1}{4} = 0.
+    \end{align*}
+
+    \item \textbf{From current state $x = B$:}
+    \begin{align*}
+    A(A \mid B) &= \min\left(1, \frac{w(A)\,q(B \mid A)}{w(B)\,q(A \mid B)}\right)
+    = \min\left(1, \frac{1 \times \frac{3}{4}}{2 \times \frac{1}{2}}\right)
+    = \min\left(1, \frac{3}{4}\right) = \frac{3}{4}, \\
+    T(A \mid B) &= q(A \mid B)\,A(A \mid B) = \frac{1}{2} \times \frac{3}{4} = \frac{3}{8}.
+    \end{align*}
+    \begin{align*}
+    A(C \mid B) &= \min\left(1, \frac{w(C)\,q(B \mid C)}{w(B)\,q(C \mid B)}\right)
+    = \min\left(1, \frac{4 \times \frac{3}{4}}{2 \times \frac{1}{2}}\right)
+    = \min(1, 3) = 1, \\
+    T(C \mid B) &= q(C \mid B)\,A(C \mid B) = \frac{1}{2} \times 1 = \frac{1}{2}.
+    \end{align*}
+    \begin{align*}
+    T(B \mid B) &= 1 - T(A \mid B) - T(C \mid B) = 1 - \frac{3}{8} - \frac{1}{2} = \frac{1}{8}.
+    \end{align*}
+
+    \item \textbf{From current state $x = C$:}
+    \begin{align*}
+    A(A \mid C) &= \min\left(1, \frac{w(A)\,q(C \mid A)}{w(C)\,q(A \mid C)}\right)
+    = \min\left(1, \frac{1 \times \frac{1}{4}}{4 \times \frac{1}{4}}\right)
+    = \min\left(1, \frac{1}{4}\right) = \frac{1}{4}, \\
+    T(A \mid C) &= q(A \mid C)\,A(A \mid C) = \frac{1}{4} \times \frac{1}{4} = \frac{1}{16}.
+    \end{align*}
+    \begin{align*}
+    A(B \mid C) &= \min\left(1, \frac{w(B)\,q(C \mid B)}{w(C)\,q(B \mid C)}\right)
+    = \min\left(1, \frac{2 \times \frac{1}{2}}{4 \times \frac{3}{4}}\right)
+    = \min\left(1, \frac{1}{3}\right) = \frac{1}{3}, \\
+    T(B \mid C) &= q(B \mid C)\,A(B \mid C) = \frac{3}{4} \times \frac{1}{3} = \frac{1}{4}.
+    \end{align*}
+    \begin{align*}
+    T(C \mid C) &= 1 - T(A \mid C) - T(B \mid C) = 1 - \frac{1}{16} - \frac{1}{4} = \frac{11}{16}.
+    \end{align*}
+\end{enumerate}
+
+The resulting one-step transition matrix $T(y \mid x)$ is (rows denote current state $x$, columns denote next state $y$):
+
+\begin{center}
+{\renewcommand{\arraystretch}{1.75}
+\begin{tabular}{|c|c|c|c|}
+    \hline
+    \textbf{Current state $x$} & $y = A$ & $y = B$ & $y = C$ \\
+    \hline
+    $A$ & $0$ & $\dfrac{3}{4}$ & $\dfrac{1}{4}$ \\
+    \hline
+    $B$ & $\dfrac{3}{8}$ & $\dfrac{1}{8}$ & $\dfrac{1}{2}$ \\
+    \hline
+    $C$ & $\dfrac{1}{16}$ & $\dfrac{1}{4}$ & $\dfrac{11}{16}$ \\
+    \hline
+\end{tabular}}
+\end{center}
+
+\subsubsubsection{(b) Checking Detailed Balance for Every Pair of Distinct States}
+
+First, we compute the normalized target distribution $\pi$. The normalizing constant is:
+\[
+Z = w(A) + w(B) + w(C) = 1 + 2 + 4 = 7.
+\]
+Thus:
+\[
+\pi(A) = \frac{1}{7}, \qquad \pi(B) = \frac{2}{7}, \qquad \pi(C) = \frac{4}{7}.
+\]
+
+Detailed balance requires that for every pair of distinct states $x$ and $y$:
+\[
+\pi(x)\,T(y \mid x) = \pi(y)\,T(x \mid y).
+\]
+
+We check all three distinct pairs:
+\begin{enumerate}
+    \item \textbf{Pair $(A, B)$:}
+    \[
+    \pi(A)\,T(B \mid A) = \frac{1}{7} \times \frac{3}{4} = \frac{3}{28},
+    \qquad
+    \pi(B)\,T(A \mid B) = \frac{2}{7} \times \frac{3}{8} = \frac{6}{56} = \frac{3}{28}.
+    \]
+    Hence $\pi(A)\,T(B \mid A) = \pi(B)\,T(A \mid B)$ holds.
+
+    \item \textbf{Pair $(A, C)$:}
+    \[
+    \pi(A)\,T(C \mid A) = \frac{1}{7} \times \frac{1}{4} = \frac{1}{28},
+    \qquad
+    \pi(C)\,T(A \mid C) = \frac{4}{7} \times \frac{1}{16} = \frac{4}{112} = \frac{1}{28}.
+    \]
+    Hence $\pi(A)\,T(C \mid A) = \pi(C)\,T(A \mid C)$ holds.
+
+    \item \textbf{Pair $(B, C)$:}
+    \[
+    \pi(B)\,T(C \mid B) = \frac{2}{7} \times \frac{1}{2} = \frac{1}{7},
+    \qquad
+    \pi(C)\,T(B \mid C) = \frac{4}{7} \times \frac{1}{4} = \frac{1}{7}.
+    \]
+    Hence $\pi(B)\,T(C \mid B) = \pi(C)\,T(B \mid C)$ holds.
+\end{enumerate}
+
+Therefore, detailed balance holds for all distinct state pairs, and $\pi$ is a stationary distribution of this Markov chain.
+
+
 \subsection{Part 2: Implementing Energy-Based Models}
+
+In this part, two Energy-Based Models (EBMs) are trained and compared on Fashion-MNIST using two negative-sampling strategies: Fresh Contrastive Divergence (starting from fresh noise in each batch) and a Replay Buffer.
 
 \subsubsection{Subsection 1: Data Preprocessing}
 
+Fashion-MNIST contains $60{,}000$ training images and $10{,}000$ test images ($1 \times 28 \times 28$ grayscale across $10$ clothing categories). A fixed set of $1{,}024$ training samples (random seed $42$) is held out for validation, and the remaining $58{,}976$ samples are shuffled for training. All pixel values $u \in [0, 255]$ are linearly scaled to $[-1, 1]$ via $x = \frac{u}{127.5} - 1$. Sample preprocessed images are shown in Figure~\ref{fig:q1-data-samples}.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.92\textwidth]{images/q1/data_samples.png}
+    \caption{Sample Fashion-MNIST training images scaled to $[-1, 1]$.}
+    \label{fig:q1-data-samples}
+\end{figure}
+
 \subsubsection{Subsection 2: Energy Model Architecture}
+
+The energy model follows the specification table with four convolutional layers using SiLU activations followed by two linear layers. The final output is a scalar energy $E_\theta(x)$, and the network has a total of $172{,}705$ trainable parameters. The architecture is summarized in Table~\ref{tab:q1-arch}.
+
+\begin{table}[H]
+    \centering
+    \caption{Energy model architecture}
+    \label{tab:q1-arch}
+    \begin{tabular}{cccc}
+        \toprule
+        \textbf{Layer} & \textbf{Channels / Units} & \textbf{Kernel / Stride / Padding} & \textbf{Activation} \\
+        \midrule
+        Conv 1 & $1 \to 24$ & $5 / 2 / 4$ & SiLU \\
+        Conv 2 & $24 \to 48$ & $3 / 2 / 1$ & SiLU \\
+        Conv 3 & $48 \to 96$ & $3 / 2 / 1$ & SiLU \\
+        Conv 4 & $96 \to 96$ & $3 / 2 / 1$ & SiLU \\
+        Flatten + Linear & $384 \to 96$ & --- & SiLU \\
+        Linear & $96 \to 1$ & --- & --- \\
+        \bottomrule
+    \end{tabular}
+\end{table}
 
 \subsubsection{Subsection 3: Langevin Dynamics Implementation}
 
+At each sampling step $t$, Gaussian noise with standard deviation $0.005$ is added to $x_t$ and clipped to $[-1, 1]$ to obtain $y_t$. The energy gradient with respect to the noisy input ($\nabla_y E_\theta(y_t)$) is computed, clipped elementwise to $[-0.03, 0.03]$, and used to take a step of size $10$ in the direction of decreasing energy, followed by clipping back to $[-1, 1]$. Note that in standard Langevin dynamics the gradient step size and noise variance are coupled; here they are chosen independently alongside gradient and pixel clipping as a heuristic modification for faster convergence, so textbook asymptotic convergence guarantees to the exact model distribution do not strictly apply.
+
 \subsubsection{Subsection 4: Model Training}
+
+Both models are trained with identical initial weights, identical batch order, random seed $42$, batch size $128$, Adam optimizer ($\mathrm{lr}=10^{-4}$, $\beta=(0, 0.999)$), exponential learning-rate decay factor $0.97$ per epoch, $K=60$ Langevin steps, and $30$ epochs. For the Replay Buffer~\cite{Du2019EBM}, the maximum buffer size is $8{,}192$ and the probability of starting from fresh uniform noise is $0.05$. To prevent energy divergence, the regularization term $0.1\big[\overline{E_\theta^2(x_{\mathrm{data}})} + \overline{E_\theta^2(x_{\mathrm{samples}})}\big]$ is added to the loss. In terminology, although the assignment refers to the fresh-noise method as Fresh Contrastive Divergence, conventional CD-$k$ initializes chains from real training samples; starting from uniform noise with a short chain ($K=60$) is more precisely a non-persistent short-run negative-sampling method, while Replay Buffer is closely related to Persistent CD (PCD).
+
+The training loss, mean energies of real and generated samples, and validation metric $CD_{\mathrm{val}}$ (on $64$ fixed clean validation images and $64$ fresh samples with fixed start and noise seed) are reported in Figure~\ref{fig:q1-train-curves} and Table~\ref{tab:q1-train-summary}. Note that $CD_{\mathrm{val}}$ measures only the relative energy gap between validation data and generated samples; because the normalizing constant $Z_\theta$ is unknown, it is not a log-likelihood.
+
+\begin{table}[H]
+    \centering
+    \caption{Training and validation metrics at the end of epoch $30$}
+    \label{tab:q1-train-summary}
+    \begin{tabular}{lcccc}
+        \toprule
+        \textbf{Method} & \textbf{Train Loss} & $\overline{E_\theta(x_{\mathrm{data}})}$ & $\overline{E_\theta(x_{\mathrm{samples}})}$ & $CD_{\mathrm{val}}$ \\
+        \midrule
+        Fresh CD & $-0.2057$ & $-0.2071$ & $+0.2034$ & $-0.3377$ \\
+        Replay Buffer & $-0.0008$ & $-0.0005$ & $+0.0010$ & $-0.1135$ \\
+        \bottomrule
+    \end{tabular}
+\end{table}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.98\textwidth]{images/q1/training_curves.png}
+    \caption{Training loss, mean real vs.\ generated energies, and $CD_{\mathrm{val}}$ over $30$ epochs.}
+    \label{fig:q1-train-curves}
+\end{figure}
+
+Eight samples generated every $5$ epochs from fresh, identical starting noise and seed ($K=60$) are shown in Figures~\ref{fig:q1-fresh-prog} and~\ref{fig:q1-replay-prog}.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.90\textwidth]{images/q1/fresh_epoch_progression.png}
+    \caption{Sample progression for Fresh CD every $5$ epochs with $K=60$.}
+    \label{fig:q1-fresh-prog}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.90\textwidth]{images/q1/replay_epoch_progression.png}
+    \caption{Sample progression for Replay Buffer every $5$ epochs with $K=60$.}
+    \label{fig:q1-replay-prog}
+\end{figure}
+
+\textbf{Training trend analysis:} In Fresh CD, every batch restarts Langevin from uniform noise and $60$ steps cannot reach equilibrium; thus real data consistently gets lower energy than generated samples, the loss keeps decreasing, and $CD_{\mathrm{val}}$ fluctuates strongly. In Replay Buffer, chains continue from stored samples across epochs and stay closer to equilibrium, keeping both real and fake energies balanced near zero with a much smoother $CD_{\mathrm{val}}$ trajectory. In the 5-epoch sample grids, both models capture recognizable clothing silhouettes by epoch $5$ and sharpen edge details through epoch $30$.
 
 \subsubsection{Subsection 5: Evaluation and Model Comparison}
 
+After training, Langevin sampling is run for $2048$ steps from $8$ identical fresh starts and noise seeds, recording steps $0, 10, 60, 256, 512, 1024,$ and $2048$ in Figures~\ref{fig:q1-fresh-2048} and~\ref{fig:q1-replay-2048}.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.90\textwidth]{images/q1/fresh_2048_steps.png}
+    \caption{2048-step Langevin trajectory for Fresh CD.}
+    \label{fig:q1-fresh-2048}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.90\textwidth]{images/q1/replay_2048_steps.png}
+    \caption{2048-step Langevin trajectory for Replay Buffer.}
+    \label{fig:q1-replay-2048}
+\end{figure}
+
+\textbf{Effect of step count and model comparison:}
+\begin{itemize}
+    \item \textbf{Quality and diversity as steps increase:} Both models form clothing shapes from noise by step $60$. In Fresh CD, continuing to $256$--$2048$ steps causes severe pixel saturation (pure black and white) and mode collapse, where multiple independent chains converge to nearly identical trousers or shoes. In contrast, Replay Buffer gradually cleans background noise and improves sharpness and grayscale texture through steps $1024$ and $2048$ without saturating or losing diversity.
+    \item \textbf{Comparison at equal steps:} Neither model dominates at every step count. At step $60$, Fresh CD yields sharper, higher-contrast silhouettes because it was specifically trained on $60$-step fresh trajectories. At longer horizons ($256$--$2048$), Replay Buffer clearly wins because training with persistent chains suppresses spurious deep energy wells, whereas Fresh CD is unstable beyond its $60$-step training horizon.
+\end{itemize}
+
+For quantitative comparison, FID is computed between $5{,}000$ fixed test images and $5{,}000$ generated samples at $K=60$ (after repeating the grayscale channel to RGB) using \texttt{pytorch-fid}, as shown in Table~\ref{tab:q1-fid}. The lower FID for Fresh CD at $K=60$ matches the visual appearance at that step count; however, FID at $K=60$ does not capture Replay Buffer's long-run stability, and because FID relies on ImageNet-pretrained Inception-v3 features, absolute values on $28 \times 28$ grayscale Fashion-MNIST images should be interpreted with caution.
+
+\begin{table}[H]
+    \centering
+    \caption{FID between $5{,}000$ test images and $5{,}000$ generated samples ($K=60$)}
+    \label{tab:q1-fid}
+    \begin{tabular}{lc}
+        \toprule
+        \textbf{Model} & \textbf{FID ($K=60$)} \\
+        \midrule
+        Fresh CD & $132.84$ \\
+        Replay Buffer & $229.29$ \\
+        \bottomrule
+    \end{tabular}
+\end{table}
+
 \subsubsection{Subsection 6: Denoising Noisy Images}
+
+Gaussian noise with standard deviations $\sigma \in \{0.05, 0.15, 0.30\}$ is added to $8$ fixed test images scaled in $[-1, 1]$ and clipped to $[-1, 1]$. Both models then run $256$ Langevin steps starting from these noisy inputs. Pixel MAE in $[0, 1]$ scale relative to the clean images is listed in Table~\ref{tab:q1-denoise-mae} and plotted in Figure~\ref{fig:q1-mae-curves}. Visual comparisons are shown in Figures~\ref{fig:q1-denoise-005}, \ref{fig:q1-denoise-015}, and~\ref{fig:q1-denoise-030}.
+
+\begin{table}[H]
+    \centering
+    \caption{Pixel MAE (in $[0, 1]$ scale) during $256$-step Langevin denoising}
+    \label{tab:q1-denoise-mae}
+    {\small\setlength{\tabcolsep}{5pt}
+    \begin{tabular}{cccccccc}
+        \toprule
+        $\sigma$ & \textbf{Model} & \textbf{Step 0} & \textbf{Step 1} & \textbf{Step 10} & \textbf{Step 60} & \textbf{Step 256} & \textbf{Best Step (MAE)} \\
+        \midrule
+        $0.05$ & Fresh CD & $0.0146$ & $0.0135$ & $0.0604$ & $0.1287$ & $0.1667$ & $1$ ($0.0135$) \\
+        $0.05$ & Replay Buffer & $0.0146$ & $0.0139$ & $0.0125$ & $0.0204$ & $0.0406$ & $7$ ($0.0124$) \\
+        \midrule
+        $0.15$ & Fresh CD & $0.0421$ & $0.0296$ & $0.0612$ & $0.1293$ & $0.1672$ & $1$ ($0.0296$) \\
+        $0.15$ & Replay Buffer & $0.0421$ & $0.0410$ & $0.0351$ & $0.0334$ & $0.0466$ & $29$ ($0.0322$) \\
+        \midrule
+        $0.30$ & Fresh CD & $0.0808$ & $0.0634$ & $0.0649$ & $0.1316$ & $0.1671$ & $4$ ($0.0520$) \\
+        $0.30$ & Replay Buffer & $0.0808$ & $0.0793$ & $0.0699$ & $0.0573$ & $0.0600$ & $107$ ($0.0559$) \\
+        \bottomrule
+    \end{tabular}}
+\end{table}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.98\textwidth]{images/q1/denoising_mae_curves.png}
+    \caption{Pixel MAE over $256$ Langevin steps for $\sigma \in \{0.05, 0.15, 0.30\}$.}
+    \label{fig:q1-mae-curves}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.84\textwidth]{images/q1/denoising_sigma_005.png}
+    \caption{Visual denoising comparison for $\sigma = 0.05$ at steps $0, 1, 10, 60,$ and $256$.}
+    \label{fig:q1-denoise-005}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.84\textwidth]{images/q1/denoising_sigma_015.png}
+    \caption{Visual denoising comparison for $\sigma = 0.15$ at steps $0, 1, 10, 60,$ and $256$.}
+    \label{fig:q1-denoise-015}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.79\textwidth]{images/q1/denoising_sigma_03.png}
+    \caption{Visual denoising comparison for $\sigma = 0.30$ at steps $0, 1, 10, 60,$ and $256$.}
+    \label{fig:q1-denoise-030}
+\end{figure}
+
+\textbf{MAE trend along the chain:} For all three noise levels, both models drop below the step-$0$ MAE at \textbf{step $1$}. However, Fresh CD fails to maintain this improvement: the error quickly rises after step $1$ ($\sigma = 0.05, 0.15$) or step $4$ ($\sigma = 0.30$) as images saturate and drift away from the original clean input. Replay Buffer keeps MAE decreasing for much longer (reaching its minimum at steps $7, 29,$ and $107$ for $\sigma = 0.05, 0.15, 0.30$, respectively); in particular, at $\sigma = 0.30$ its MAE stays below step $0$ for the entire $256$-step chain, while at $\sigma = 0.05, 0.15$ it only drifts slightly above step $0$ near the end as the sampler moves freely along the data manifold. Overall, sampling from a noisy input under an unconditional EBM only pushes samples toward high-density regions of the prior and does not guarantee preservation of the original image; principled posterior-based denoising requires adding a data-consistency term.
