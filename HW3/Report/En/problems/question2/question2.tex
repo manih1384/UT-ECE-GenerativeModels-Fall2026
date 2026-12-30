@@ -304,3 +304,36 @@ After swapping only the codes of the two queried cities in all $1{,}024$ test sa
 Both models changed $100.00\%$ of their answers and achieved $100.00\%$ accuracy on the \textbf{new correct codes}.
 
 \textbf{Why is a changed answer alone not enough?} A model might simply get confused by a change in the context and output a random or wrong code; the answer would still count as ``changed,'' even though the model failed to look up the city's code. Only when the changed answer matches the \textbf{new ground-truth code} can we conclude the model truly retrieves the code from the context.
+
+\subsubsection*{Additional Note: Why We Got 100\% Instead of $\sim$4\%}
+
+Many Transformer implementations initialize the token embedding with \texttt{std=0.02} (as in GPT-2). To test the effect of that single line, we re-ran the exact same notebook with \textbf{only one added line}: \texttt{nn.init.normal\_(self.tok\_emb.weight, std=0.02)}. As shown in Table~\ref{tab:q2-std-ablation}, test accuracy dropped to roughly random chance ($4.17\%$) across all four runs.
+
+\begin{table}[H]
+    \centering
+    \caption{Effect of changing only \texttt{tok\_emb} initialization on test results and step-0 statistics}
+    \label{tab:q2-std-ablation}
+    {\small\setlength{\tabcolsep}{4pt}
+    \begin{tabular}{ccccccc}
+        \toprule
+        \textbf{\texttt{tok\_emb} Init} & \textbf{Model (Seed)} & \textbf{Test Loss} & \textbf{Ans.\ Acc.} & \textbf{Sample Acc.} & $\cos(e, x_{\mathrm{blk1}})$ & $\mathrm{RMS}(\nabla e)$ \\
+        \midrule
+        Default ($\mathrm{std}=1.0$) & Std (44) & $2.17 \times 10^{-8}$ & $100.00\%$ & $100.00\%$ & $0.9865$ & $0.0008$ \\
+        Default ($\mathrm{std}=1.0$) & Diff (44) & $2.81 \times 10^{-8}$ & $100.00\%$ & $100.00\%$ & --- & --- \\
+        Default ($\mathrm{std}=1.0$) & Std (46) & $1.52 \times 10^{-8}$ & $100.00\%$ & $100.00\%$ & --- & --- \\
+        Default ($\mathrm{std}=1.0$) & Diff (46) & $2.57 \times 10^{-8}$ & $100.00\%$ & $100.00\%$ & --- & --- \\
+        \midrule
+        $\mathrm{std}=0.02$ & Std (44) & $3.2840$ & $4.93\%$ & $0.20\%$ & $0.1588$ & $0.0546$ \\
+        $\mathrm{std}=0.02$ & Diff (44) & $3.2597$ & $4.35\%$ & $0.00\%$ & --- & --- \\
+        $\mathrm{std}=0.02$ & Std (46) & $3.2831$ & $4.25\%$ & $0.29\%$ & --- & --- \\
+        $\mathrm{std}=0.02$ & Diff (46) & $3.2794$ & $4.59\%$ & $0.20\%$ & --- & --- \\
+        \bottomrule
+    \end{tabular}}
+\end{table}
+
+\textbf{Why this happens (in simple terms):}
+\begin{itemize}
+    \item \textbf{Token identity gets drowned out in the residual stream:} With Pre-RMSNorm, attention and FFN outputs are computed after normalization, so their scale stays the same regardless of \texttt{tok\_emb} ($\mathrm{RMS}(\mathrm{attn}_1) \approx 0.123$, $\mathrm{RMS}(\mathrm{ffn}_1) \approx 0.108$). When $\mathrm{std}=0.02$, the embedding itself is only $\sim 0.020$---so the random first-layer output is about \textbf{$6\times$ larger} than the token embedding and overwhelms it in the residual sum (cosine similarity drops from $0.99$ to $0.16$).
+    \item \textbf{Much larger gradients on the embedding:} The derivative of RMSNorm scales inversely with input norm. Shrinking \texttt{tok\_emb} by $50\times$ therefore makes its step-0 gradient about \textbf{$68\times$ larger} ($0.0546$ vs.\ $0.0008$).
+\end{itemize}
+As a result, with $\mathrm{std}=0.02$ the model only learns to pick among the $24$ codes in the context without reliably matching them to the queried city (test loss $\approx 3.26 \approx \ln 24 = 3.18$, accuracy $\approx 4.2\%\text{--}4.9\%$). With PyTorch's default initialization ($\mathrm{std}=1.0$), the residual stream cleanly preserves token identity and both models learn the exact lookup task ($100.00\%$). So getting $\sim 4\%$ in other runs does not necessarily mean the task is unsolvable or that the attention math is wrong---a single small embedding initialization line can cause it.
